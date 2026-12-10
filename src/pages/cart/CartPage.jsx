@@ -295,7 +295,7 @@ export const CartPage = () => {
             <div className="text-center">
               <small className="text-muted d-flex align-items-center justify-content-center gap-1">
                 <ShieldCheck size={14} className="text-success" />
-                <span>Simulated Safe Demo Checkout</span>
+                <span>Safe &amp; Secure Checkout</span>
               </small>
             </div>
           </div>

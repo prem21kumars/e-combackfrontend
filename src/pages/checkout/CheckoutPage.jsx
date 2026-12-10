@@ -33,7 +33,7 @@ export const CheckoutPage = () => {
     city: user?.addresses?.[0]?.city || '',
     state: user?.addresses?.[0]?.state || 'Karnataka',
     pincode: user?.addresses?.[0]?.pincode || '',
-    paymentMethod: 'Razorpay Demo (UPI / Cards)',
+    paymentMethod: 'Razorpay (UPI / Cards)',
   });
 
   useEffect(() => {
@@ -103,18 +103,18 @@ export const CheckoutPage = () => {
             </Link>
 
             <div className="border-top pt-3 mt-2">
-              <span className="small text-muted d-block mb-2">Instant Demo Testing (1-Click):</span>
+              <span className="small text-muted d-block mb-2">Instant Sign In (1-Click):</span>
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm rounded-pill w-100"
                 onClick={async () => {
                   const res = await demoLoginCustomer();
                   if (!res.success) {
-                    alert(res.error || 'Failed to login demo customer');
+                    alert(res.error || 'Failed to sign in customer');
                   }
                 }}
               >
-                1-Click Demo Customer Login
+                1-Click Customer Login
               </button>
             </div>
           </div>
@@ -253,14 +253,6 @@ export const CheckoutPage = () => {
         </ol>
       </nav>
 
-      {/* Demo banner */}
-      <div className="alert alert-warning py-3 px-4 rounded-4 mb-4 border-0 d-flex align-items-center gap-3">
-        <Sparkles size={24} className="text-warning flex-shrink-0" />
-        <div className="small">
-          <strong>Demo Simulation Mode:</strong> No actual financial transactions take place. Razorpay and Cash on Delivery choices are completely simulated for frontend testing and future Spring Boot API readiness.
-        </div>
-      </div>
-
       {checkoutError && (
         <div className="alert alert-danger py-3 px-4 rounded-4 mb-4 d-flex align-items-center gap-2">
           <AlertCircle size={20} className="text-danger flex-shrink-0" />
@@ -398,15 +390,15 @@ export const CheckoutPage = () => {
                     <input
                       type="radio"
                       name="paymentMethod"
-                      value="Razorpay Demo (UPI / Cards)"
-                      checked={formData.paymentMethod === 'Razorpay Demo (UPI / Cards)'}
+                      value="Razorpay (UPI / Cards)"
+                      checked={formData.paymentMethod === 'Razorpay (UPI / Cards)'}
                       onChange={handleInputChange}
                       className="form-check-input"
                     />
                     <CreditCard size={24} className="text-primary" />
                     <div>
-                      <div className="fw-bold small">Razorpay Demo Simulation</div>
-                      <div className="text-muted small">Instant simulated UPI, Google Pay, Credit/Debit cards</div>
+                      <div className="fw-bold small">Razorpay (UPI / Cards)</div>
+                      <div className="text-muted small">Instant UPI, Google Pay, Credit/Debit cards</div>
                     </div>
                   </div>
                   <span className="badge bg-primary">Recommended</span>
@@ -498,7 +490,7 @@ export const CheckoutPage = () => {
 
               <div className="text-center mt-3 small text-muted">
                 <ShieldCheck size={14} className="text-success me-1" />
-                <span>Encrypted simulated checkout. 100% kid-safe store.</span>
+                <span>Encrypted secure checkout. 100% kid-safe store.</span>
               </div>
             </div>
           </div>

@@ -62,7 +62,7 @@ export const AdminProductsPage = () => {
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
           <h1 className="h4 fw-bolder mb-1">Product Management</h1>
-          <p className="text-muted small mb-0">Browse, edit, and create toys in the local demo database.</p>
+          <p className="text-muted small mb-0">Browse, edit, and create toys in the store catalog.</p>
         </div>
         <Link to="/admin/products/new" className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2">
           <Plus size={18} />
@@ -205,7 +205,7 @@ export const AdminProductsPage = () => {
           <div className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border" style={{ width: '90%', maxWidth: '420px', zIndex: 1100 }}>
             <h5 className="fw-bold mb-2">Delete Product?</h5>
             <p className="text-muted small mb-4">
-              Are you sure you want to delete <strong>{deleteTarget.name}</strong> from demo inventory?
+              Are you sure you want to delete <strong>{deleteTarget.name}</strong> from store inventory?
             </p>
             <div className="d-flex justify-content-end gap-2">
               <button type="button" className="btn btn-light rounded-pill btn-sm px-3" onClick={() => setDeleteTarget(null)}>

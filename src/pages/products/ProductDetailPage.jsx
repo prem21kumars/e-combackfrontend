@@ -492,12 +492,12 @@ export const ProductDetailPage = () => {
                 ))}
               </div>
 
-              {/* Add Demo Review Form */}
+              {/* Add Review Form */}
               <div className="p-3 rounded-4 border bg-white">
-                <h6 className="fw-bold mb-3">Leave a Demo Review</h6>
+                <h6 className="fw-bold mb-3">Leave a Review</h6>
                 {reviewSubmitted && (
                   <div className="alert alert-success py-2 small mb-3">
-                    Your demo review was posted successfully!
+                    Your review was posted successfully!
                   </div>
                 )}
                 <form onSubmit={handleReviewSubmit}>
@@ -541,7 +541,7 @@ export const ProductDetailPage = () => {
                   </div>
                   <button type="submit" className="btn btn-tw-primary btn-sm rounded-pill px-4">
                     <Send size={14} />
-                    <span>Submit Demo Review</span>
+                    <span>Submit Review</span>
                   </button>
                 </form>
               </div>

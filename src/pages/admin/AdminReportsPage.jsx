@@ -67,7 +67,7 @@ export const AdminReportsPage = () => {
           <p className="text-muted small mb-0">Live performance indicators based on customer purchases and warehouse stock.</p>
         </div>
         <span className="badge bg-primary rounded-pill px-3 py-2">
-          Demo Analytics v1.0
+          Analytics v1.0
         </span>
       </div>
 
@@ -75,7 +75,7 @@ export const AdminReportsPage = () => {
       <div className="row g-3">
         <div className="col-md-4">
           <div className="bg-white p-4 rounded-4 border shadow-sm">
-            <span className="text-muted small fw-bold text-uppercase d-block mb-1">Total Simulated Revenue</span>
+            <span className="text-muted small fw-bold text-uppercase d-block mb-1">Total Revenue</span>
             <h3 className="fw-bolder text-primary mb-1">{formatCurrency(totalGrossRevenue)}</h3>
             <span className="text-success small fw-semibold">↑ 18.4% from last period</span>
           </div>
@@ -84,7 +84,7 @@ export const AdminReportsPage = () => {
           <div className="bg-white p-4 rounded-4 border shadow-sm">
             <span className="text-muted small fw-bold text-uppercase d-block mb-1">Average Order Value (AOV)</span>
             <h3 className="fw-bolder text-dark mb-1">{formatCurrency(averageOrderValue)}</h3>
-            <span className="text-muted small">Based on {orders.length} simulated orders</span>
+            <span className="text-muted small">Based on {orders.length} orders</span>
           </div>
         </div>
         <div className="col-md-4">

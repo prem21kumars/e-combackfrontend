@@ -71,7 +71,7 @@ export const OrderDetailPage = () => {
     return (
       <div className="container py-5 text-center">
         <h4>Order Not Found</h4>
-        <p className="text-muted">The requested order was not found in demo storage.</p>
+        <p className="text-muted">The requested order was not found.</p>
         <Link to="/account/orders" className="btn btn-tw-primary rounded-pill">
           Back to Orders
         </Link>
@@ -183,7 +183,7 @@ export const OrderDetailPage = () => {
           <div className="alert alert-danger d-flex align-items-center gap-2 rounded-4 mb-0">
             <XCircle size={22} />
             <div>
-              <strong>Order Cancelled</strong> - This simulated order was cancelled per customer request.
+              <strong>Order Cancelled</strong> - This order was cancelled per customer request.
             </div>
           </div>
         ) : (

@@ -51,23 +51,23 @@ export const OrderConfirmationPage = () => {
         </div>
 
         <span className="badge bg-warning-subtle text-dark px-3 py-1 rounded-pill fw-bold mb-2">
-          ✨ Simulated Demo Order Confirmed
+          ✨ Order Confirmed
         </span>
 
         <h1 className="display-6 fw-bolder mb-2">Hooray! Your Toys Are On Their Way! 🎉</h1>
         <p className="text-muted lead fs-6 mb-4">
-          Thank you for exploring with OO Toys! Your demo order has been logged into our local store registry.
+          Thank you for shopping with OO Toys! Your order has been confirmed and logged in our store.
         </p>
 
         {/* Order Reference Box */}
         <div className="bg-white rounded-5 border p-4 p-md-5 text-start shadow-sm mb-4">
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 border-bottom mb-4">
             <div>
-              <span className="text-muted small d-block">Demo Order Identifier</span>
+              <span className="text-muted small d-block">Order Identifier</span>
               <h5 className="fw-bolder mb-0 text-primary">{order?.id || orderId}</h5>
             </div>
             <div className="text-md-end">
-              <span className="text-muted small d-block">Simulated Date</span>
+              <span className="text-muted small d-block">Order Date</span>
               <strong className="text-dark small">{formatDate(order?.date || new Date())}</strong>
             </div>
           </div>
@@ -96,7 +96,7 @@ export const OrderConfirmationPage = () => {
                 </div>
                 <div className="text-dark">Status: <span className="badge bg-success-subtle text-success">{order?.orderStatus || 'Ordered'}</span></div>
                 <div className="text-muted">Payment: {order?.paymentMethod}</div>
-                <div className="text-muted">Tracking Code: <strong>{order?.trackingNumber || 'TRK-DEMO-9912'}</strong></div>
+                <div className="text-muted">Tracking Code: <strong>{order?.trackingNumber || 'TRK-IND-9912'}</strong></div>
               </div>
             </div>
           </div>
@@ -125,7 +125,7 @@ export const OrderConfirmationPage = () => {
 
           {/* Totals */}
           <div className="d-flex justify-content-between align-items-baseline pt-2">
-            <span className="fw-bold text-dark fs-5">Total Paid (Demo)</span>
+            <span className="fw-bold text-dark fs-5">Total Paid</span>
             <span className="display-6 fw-bold text-primary">{formatCurrency(order?.total || 0)}</span>
           </div>
         </div>

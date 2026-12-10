@@ -208,7 +208,7 @@ export const Navbar = () => {
                         <div className="fw-bold text-dark">{user.name}</div>
                         <div className="text-muted small text-truncate">{user.email}</div>
                         <span className={`badge mt-1 ${isAdmin ? 'bg-purple' : 'bg-info'}`} style={{ fontSize: '0.72rem' }}>
-                          {isAdmin ? 'Demo Administrator' : 'Toy Explorer'}
+                          {isAdmin ? 'Administrator' : 'Toy Explorer'}
                         </span>
                       </div>
                       <Link
@@ -250,7 +250,7 @@ export const Navbar = () => {
                   ) : (
                     <>
                       <div className="px-3 py-2 border-bottom text-muted small">
-                        Welcome to OO Toys Demo!
+                        Welcome to OO Toys!
                       </div>
                       <Link
                         to="/login"
@@ -261,7 +261,7 @@ export const Navbar = () => {
                       </Link>
                       <div className="dropdown-divider my-1"></div>
                       <div className="px-3 py-1 text-muted" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
-                        QUICK DEMO LOGINS:
+                        QUICK ACCESS:
                       </div>
                       <button
                         type="button"
@@ -272,11 +272,11 @@ export const Navbar = () => {
                           if (res.success) {
                             navigate('/account');
                           } else {
-                            navigate('/login', { state: { error: res.error || 'Customer demo login failed' } });
+                            navigate('/login', { state: { error: res.error || 'Customer login failed' } });
                           }
                         }}
                       >
-                        <span>Demo Customer</span>
+                        <span>Customer Account</span>
                         <span className="badge bg-light text-dark border">1-Click</span>
                       </button>
                       <button
@@ -288,11 +288,11 @@ export const Navbar = () => {
                           if (res.success) {
                             navigate('/admin');
                           } else {
-                            navigate('/login', { state: { error: res.error || 'Admin demo login failed' } });
+                            navigate('/login', { state: { error: res.error || 'Admin login failed' } });
                           }
                         }}
                       >
-                        <span className="fw-bold">Demo Admin</span>
+                        <span className="fw-bold">Admin Account</span>
                         <span className="badge bg-warning text-dark">Full Access</span>
                       </button>
                     </>
@@ -478,18 +478,6 @@ export const Navbar = () => {
               New Arrivals
             </Link>
           </div>
-
-          {/* Quick link to Admin Demo */}
-          <div>
-            <Link
-              to="/admin"
-              className="badge bg-purple text-white px-3 py-2 rounded-pill text-decoration-none d-inline-flex align-items-center gap-1 shadow-sm"
-              style={{ background: 'linear-gradient(135deg, #7c3aed, #8b5cf6)' }}
-            >
-              <ShieldCheck size={14} />
-              Admin Portal
-            </Link>
-          </div>
         </nav>
       </div>
 
@@ -577,13 +565,15 @@ export const Navbar = () => {
                   <span>Wishlist</span>
                   <span className="badge bg-danger rounded-pill">{wishlistCount}</span>
                 </Link>
-                <Link
-                  to="/admin"
-                  className="nav-link text-purple fw-bold py-2 px-3"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Admin Management
-                </Link>
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="nav-link text-purple fw-bold py-2 px-3"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Admin Dashboard
+                  </Link>
+                )}
               </div>
             </div>
 

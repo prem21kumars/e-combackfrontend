@@ -200,7 +200,7 @@ export const orderService = {
       discount: orderPayload.discount || 0,
       total: orderPayload.total,
       paymentMethod: orderPayload.paymentMethod || 'Razorpay UPI',
-      paymentStatus: 'Paid (Demo Verified)',
+      paymentStatus: 'Paid',
       orderStatus: 'Ordered',
       trackingNumber: `TRK-IND-${Math.floor(100000 + Math.random() * 900000)}`,
       statusTimeline: [

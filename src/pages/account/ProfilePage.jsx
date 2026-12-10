@@ -117,11 +117,11 @@ export const ProfilePage = () => {
               onClick={async () => {
                 const res = await demoLoginCustomer();
                 if (!res.success) {
-                  alert(res.error || 'Failed to login demo customer');
+                  alert(res.error || 'Failed to sign in customer');
                 }
               }}
             >
-              1-Click Demo Customer Login
+              1-Click Customer Login
             </button>
           </div>
         </div>
@@ -450,7 +450,7 @@ export const ProfilePage = () => {
                 </div>
                 <div className="col-sm-6">
                   <span className="d-block fw-bold text-dark">Account Type:</span>
-                  <span className="text-capitalize">{user.role || 'Customer'} (Demo Mode)</span>
+                  <span className="text-capitalize">{user.role || 'Customer'}</span>
                 </div>
               </div>
             )}

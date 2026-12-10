@@ -98,14 +98,14 @@ export const LoginPage = () => {
     }
   };
 
-  // Quick Demo Access Helpers
+  // Quick Access Helpers
   const handleQuickCustomer = async () => {
     setError('');
     const res = await demoLoginCustomer();
     if (res.success) {
       navigate(redirectPath);
     } else {
-      setError(res.error || 'Customer demo login failed. Please check credentials.');
+      setError(res.error || 'Customer login failed. Please check credentials.');
     }
   };
 
@@ -115,7 +115,7 @@ export const LoginPage = () => {
     if (res.success) {
       navigate('/admin');
     } else {
-      setError(res.error || 'Admin demo login failed. Please check credentials.');
+      setError(res.error || 'Admin login failed. Please check credentials.');
     }
   };
 

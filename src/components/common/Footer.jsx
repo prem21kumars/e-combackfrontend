@@ -150,7 +150,7 @@ export const Footer = () => {
               <li><Link to="/wishlist" className="hover-primary">My Wishlist</Link></li>
               <li><Link to="/account/orders" className="hover-primary">Track Order</Link></li>
               <li><Link to="/account" className="hover-primary">My Profile</Link></li>
-              <li><Link to="/admin" className="hover-primary text-purple fw-bold">Admin Demo</Link></li>
+              <li><Link to="/admin" className="hover-primary text-purple fw-bold">Admin Console</Link></li>
             </ul>
           </div>
 
@@ -199,13 +199,10 @@ export const Footer = () => {
         </div>
       </div>
 
-      {/* Demo Architecture Notice & Copyright */}
+      {/* Store Copyright */}
       <div className="container pt-4 border-top">
         <div className="row align-items-center g-3">
           <div className="col-md-7 text-center text-md-start">
-            <div className="badge bg-light text-dark border px-3 py-2 mb-1">
-              ✨ Frontend-Only Architecture Phase
-            </div>
             <p className="text-muted small mb-0 mt-1">
               &copy; {new Date().getFullYear()} OOToys.
             </p>

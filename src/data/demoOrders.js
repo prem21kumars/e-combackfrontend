@@ -37,12 +37,12 @@ export const INITIAL_ORDERS = [
     shipping: 0,
     discount: 200,
     total: 4038,
-    paymentMethod: 'Razorpay Demo (UPI)',
-    paymentStatus: 'Paid (Demo)',
+    paymentMethod: 'Razorpay (UPI)',
+    paymentStatus: 'Paid',
     orderStatus: 'Shipped', // 'Ordered', 'Processing', 'Shipped', 'Delivered', 'Cancelled'
     trackingNumber: 'TRK-BLR-839210',
     statusTimeline: [
-      { status: 'Ordered', timestamp: '2026-10-22T14:30:00.000Z', notes: 'Demo order successfully placed.' },
+      { status: 'Ordered', timestamp: '2026-10-22T14:30:00.000Z', notes: 'Order successfully placed.' },
       { status: 'Processing', timestamp: '2026-10-22T16:00:00.000Z', notes: 'Packed and prepared at OO Toys Central Hub.' },
       { status: 'Shipped', timestamp: '2026-10-23T09:15:00.000Z', notes: 'Handed over to BlueDart Express courier.' },
     ],
@@ -116,8 +116,8 @@ export const INITIAL_ORDERS = [
     shipping: 0,
     discount: 0,
     total: 2099,
-    paymentMethod: 'Razorpay Demo (Card)',
-    paymentStatus: 'Paid (Demo)',
+    paymentMethod: 'Razorpay (Card)',
+    paymentStatus: 'Paid',
     orderStatus: 'Processing',
     trackingNumber: 'TRK-CHN-112344',
     statusTimeline: [

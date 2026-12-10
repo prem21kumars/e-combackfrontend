@@ -75,7 +75,7 @@ export const AdminOrdersPage = () => {
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
           <h1 className="h4 fw-bolder mb-1">Customer Orders Management</h1>
-          <p className="text-muted small mb-0">Review pending orders, advance fulfillment stages, and track simulated packages.</p>
+          <p className="text-muted small mb-0">Review pending orders, advance fulfillment stages, and track packages.</p>
         </div>
       </div>
 

@@ -72,7 +72,7 @@ export const AdminDashboardPage = () => {
           <div className="d-flex align-items-center gap-2 mb-1">
             <h1 className="h4 fw-bolder mb-0">OO Toys Operations Dashboard</h1>
             <span className="badge bg-purple text-white rounded-pill px-2 py-1" style={{ background: '#7c3aed', fontSize: '0.72rem' }}>
-              Live Demo Mode
+              Live Operations
             </span>
           </div>
           <p className="text-muted small mb-0">
@@ -121,7 +121,7 @@ export const AdminDashboardPage = () => {
             </div>
             <div>
               <h3 className="fw-bolder mb-1">{totalOrders}</h3>
-              <small className="text-success fw-bold">Live simulated demo queue</small>
+              <small className="text-success fw-bold">Live order queue</small>
             </div>
           </div>
         </div>
@@ -130,14 +130,14 @@ export const AdminDashboardPage = () => {
         <div className="col-sm-6 col-xl-3">
           <div className="bg-white p-3 p-xl-4 rounded-4 border shadow-sm h-100 d-flex flex-column justify-content-between">
             <div className="d-flex align-items-center justify-content-between mb-2">
-              <span className="text-muted small fw-bold text-uppercase">Demo Revenue</span>
+              <span className="text-muted small fw-bold text-uppercase">Total Revenue</span>
               <div className="rounded-circle p-2 bg-warning-subtle text-warning">
                 <TrendingUp size={20} />
               </div>
             </div>
             <div>
               <h3 className="fw-bolder mb-1 text-primary">{formatCurrency(totalRevenue)}</h3>
-              <small className="text-muted">Gross simulated toy sales</small>
+              <small className="text-muted">Gross toy sales</small>
             </div>
           </div>
         </div>
@@ -167,7 +167,7 @@ export const AdminDashboardPage = () => {
         <div className="col-lg-8">
           <div className="bg-white rounded-4 border shadow-sm p-4 h-100">
             <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
-              <h5 className="fw-bolder mb-0">Recent Demo Orders</h5>
+              <h5 className="fw-bolder mb-0">Recent Orders</h5>
               <Link to="/admin/orders" className="text-primary small fw-bold text-decoration-none">
                 View All &rarr;
               </Link>
