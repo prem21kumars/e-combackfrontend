@@ -47,7 +47,7 @@ export const AdminCategoriesPage = () => {
             ? {
                 ...item,
                 active: nextActive,
-                badgeText: nextActive ? 'Active' : 'Out of Service',
+                badgeText: nextActive ? 'Active' : 'Out of Stock',
                 color: nextActive ? '#0284c7' : '#dc2626',
               }
             : item
@@ -57,7 +57,7 @@ export const AdminCategoriesPage = () => {
         type: 'success',
         text: nextActive
           ? `"${cat.name}" is now Active.`
-          : `"${cat.name}" is now Inactive (Out of Service).`,
+          : `"${cat.name}" is now Inactive (Out of Stock).`,
       });
       setTimeout(() => setFeedback(null), 3000);
     } catch (err) {
@@ -102,7 +102,7 @@ export const AdminCategoriesPage = () => {
         <div>
           <h1 className="h4 fw-bolder mb-1">Category Management</h1>
           <p className="text-muted small mb-0">
-            Organize toys into parent-friendly collections and switch categories Active or Inactive (Out of Service).
+            Organize toys into parent-friendly collections and switch categories Active or Inactive (Out of Stock).
           </p>
         </div>
         <button
@@ -151,11 +151,11 @@ export const AdminCategoriesPage = () => {
                       }`}
                       style={isActive ? { backgroundColor: cat.color || '#0284c7' } : undefined}
                     >
-                      {isActive ? 'Active' : 'Out of Service'}
+                      {isActive ? 'Active' : 'Out of Stock'}
                     </span>
                     {!isActive && (
                       <span className="position-absolute bottom-0 start-0 end-0 bg-danger bg-opacity-90 text-white text-center py-1 fw-bold" style={{ fontSize: '0.72rem' }}>
-                        INACTIVE &bull; OUT OF SERVICE
+                        INACTIVE &bull; OUT OF STOCK
                       </span>
                     )}
                   </div>
@@ -186,7 +186,7 @@ export const AdminCategoriesPage = () => {
                       {isToggling
                         ? 'Updating...'
                         : isActive
-                        ? 'Set Inactive (Out of Service)'
+                        ? 'Set Inactive (Out of Stock)'
                         : 'Set Active'}
                     </span>
                   </button>
@@ -254,7 +254,7 @@ export const AdminCategoriesPage = () => {
                       className={`btn btn-sm rounded-end-pill fw-semibold ${
                         !newCat.active ? 'btn-danger text-white' : 'btn-outline-secondary'
                       }`}
-                      onClick={() => setNewCat({ ...newCat, active: false, badgeText: 'Out of Service' })}
+                      onClick={() => setNewCat({ ...newCat, active: false, badgeText: 'Out of Stock' })}
                     >
                       Inactive
                     </button>

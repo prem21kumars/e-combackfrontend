@@ -242,7 +242,7 @@ export const HomePage = () => {
               >
                 {isInactive && (
                   <span className="badge bg-danger rounded-pill position-absolute top-0 end-0 m-2" style={{ fontSize: '0.68rem', zIndex: 2 }}>
-                    Out of Service
+                    Out of Stock
                   </span>
                 )}
                 <div
@@ -268,7 +268,7 @@ export const HomePage = () => {
                 </div>
                 <h6 className="fw-bold mb-1" style={{ fontSize: '0.9rem' }}>{cat.name}</h6>
                 <small className={isInactive ? 'text-danger fw-bold' : 'text-muted'} style={{ fontSize: '0.75rem' }}>
-                  {isInactive ? 'Out of Service' : cat.badgeText}
+                  {isInactive ? 'Out of Stock' : cat.badgeText}
                 </small>
               </div>
             </Link>

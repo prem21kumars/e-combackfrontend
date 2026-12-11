@@ -157,7 +157,7 @@ export const productService = {
             image: c.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
             icon: 'Sparkles',
             active: isActive,
-            badgeText: isActive ? 'Active' : 'Out of Service',
+            badgeText: isActive ? 'Active' : 'Out of Stock',
             bgColor: isActive ? '#e0f2fe' : '#fee2e2',
             color: isActive ? '#0284c7' : '#dc2626',
           };
@@ -192,7 +192,7 @@ export const productService = {
             image: c.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
             icon: 'Sparkles',
             active: isActive,
-            badgeText: isActive ? 'Active' : 'Out of Service',
+            badgeText: isActive ? 'Active' : 'Out of Stock',
             bgColor: isActive ? '#e0f2fe' : '#fee2e2',
             color: isActive ? '#0284c7' : '#dc2626',
           };
@@ -205,7 +205,7 @@ export const productService = {
   },
 
   /**
-   * Admin: Toggle category Active / Inactive (Out of Service): PATCH /api/v1/admin/categories/{id}/status
+   * Admin: Toggle category Active / Inactive (Out of Stock): PATCH /api/v1/admin/categories/{id}/status
    */
   async toggleCategoryStatus(categoryIdOrSlug, active) {
     try {
@@ -217,7 +217,7 @@ export const productService = {
         return {
           ...updated,
           active: updated.active !== false,
-          badgeText: updated.active !== false ? 'Active' : 'Out of Service',
+          badgeText: updated.active !== false ? 'Active' : 'Out of Stock',
           color: updated.active !== false ? '#0284c7' : '#dc2626',
         };
       }
@@ -229,7 +229,7 @@ export const productService = {
           ? {
               ...c,
               active: Boolean(active),
-              badgeText: active ? 'Active' : 'Out of Service',
+              badgeText: active ? 'Active' : 'Out of Stock',
               color: active ? '#0284c7' : '#dc2626',
             }
           : c
@@ -282,7 +282,7 @@ export const productService = {
         description: created?.description || categoryData.description,
         image: created?.imageUrl || categoryData.image,
         active: isActive,
-        badgeText: isActive ? 'Active' : 'Out of Service',
+        badgeText: isActive ? 'Active' : 'Out of Stock',
         color: isActive ? (categoryData.color || '#0284c7') : '#dc2626',
       };
     } catch (err) {

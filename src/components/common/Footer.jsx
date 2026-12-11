@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Sparkles,
@@ -12,11 +12,36 @@ import {
   Heart
 } from 'lucide-react';
 import { CATEGORIES } from '../../data/categories';
+import { productService } from '../../services/productService';
+import { useAuth } from '../../context/AuthContext';
 
 export const Footer = () => {
+  const { isAdmin } = useAuth();
+  const [categories, setCategories] = useState(CATEGORIES);
+  const [popularProducts, setPopularProducts] = useState([]);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
   const [newsletterError, setNewsletterError] = useState('');
+
+  useEffect(() => {
+    productService.getCategories({ includeInactive: false })
+      .then((cats) => {
+        if (Array.isArray(cats) && cats.length > 0) {
+          setCategories(cats);
+        }
+      })
+      .catch(() => {});
+
+    productService.getProducts()
+      .then((prods) => {
+        if (Array.isArray(prods) && prods.length > 0) {
+          const featured = prods.filter((p) => p.isFeatured);
+          const list = (featured.length > 0 ? featured : prods).slice(0, 6);
+          setPopularProducts(list);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleNewsletterSubmit = (e) => {
     e.preventDefault();
@@ -101,14 +126,14 @@ export const Footer = () => {
         <div className="row g-4">
 
           {/* Brand Info */}
-          <div className="col-lg-4 col-md-6">
+          <div className="col-lg-3 col-md-6">
             <Link to="/" className="tw-logo text-decoration-none mb-3 d-inline-block">
               <div className="tw-logo-icon">
                 <Sparkles size={20} />
               </div>
               <span><span className="toy">OO</span><span className="world">Toys</span></span>
             </Link>
-            <p className="text-muted small pe-lg-3">
+            <p className="text-muted small pe-lg-2">
               OO Toys is a joyful wonderland bringing smiles, creativity, and educational magic to kids of all ages. Crafted with love for curious young dreamers.
             </p>
             <div className="d-flex flex-column gap-2 text-muted small mt-3">
@@ -131,9 +156,9 @@ export const Footer = () => {
           <div className="col-lg-2 col-md-6 col-6">
             <h6 className="fw-bold mb-3">Popular Categories</h6>
             <ul className="list-unstyled small d-flex flex-column gap-2 text-muted">
-              {CATEGORIES.slice(0, 6).map((cat) => (
-                <li key={cat.id}>
-                  <Link to={`/categories/${cat.slug}`} className="hover-primary">
+              {categories.slice(0, 6).map((cat) => (
+                <li key={cat.id || cat.slug}>
+                  <Link to={`/categories/${cat.slug}`} className="hover-primary text-decoration-none text-muted">
                     {cat.name}
                   </Link>
                 </li>
@@ -141,21 +166,49 @@ export const Footer = () => {
             </ul>
           </div>
 
+          {/* Popular Products */}
+          <div className="col-lg-2 col-md-6 col-6">
+            <h6 className="fw-bold mb-3">Popular Toys</h6>
+            <ul className="list-unstyled small d-flex flex-column gap-2 text-muted">
+              {popularProducts.length > 0 ? (
+                popularProducts.map((prod) => (
+                  <li key={prod.id}>
+                    <Link
+                      to={`/products/${prod.id}`}
+                      className="hover-primary text-decoration-none text-muted d-block text-truncate"
+                      title={prod.name}
+                    >
+                      {prod.name}
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
+                  <Link to="/products" className="hover-primary text-decoration-none text-muted">
+                    View All Toys
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </div>
+
           {/* Customer Care */}
           <div className="col-lg-2 col-md-6 col-6">
             <h6 className="fw-bold mb-3">Customer Hub</h6>
             <ul className="list-unstyled small d-flex flex-column gap-2 text-muted">
-              <li><Link to="/products" className="hover-primary">Browse All Toys</Link></li>
-              <li><Link to="/cart" className="hover-primary">Shopping Cart</Link></li>
-              <li><Link to="/wishlist" className="hover-primary">My Wishlist</Link></li>
-              <li><Link to="/account/orders" className="hover-primary">Track Order</Link></li>
-              <li><Link to="/account" className="hover-primary">My Profile</Link></li>
-              <li><Link to="/admin" className="hover-primary text-purple fw-bold">Admin Console</Link></li>
+              <li><Link to="/products" className="hover-primary text-decoration-none text-muted">Browse All Toys</Link></li>
+              <li><Link to="/cart" className="hover-primary text-decoration-none text-muted">Shopping Cart</Link></li>
+              <li><Link to="/wishlist" className="hover-primary text-decoration-none text-muted">My Wishlist</Link></li>
+              <li><Link to="/account/orders" className="hover-primary text-decoration-none text-muted">Track Order</Link></li>
+              <li><Link to="/account" className="hover-primary text-decoration-none text-muted">My Profile</Link></li>
+              {isAdmin && (
+                <li><Link to="/admin" className="hover-primary text-purple fw-bold text-decoration-none">Admin Console</Link></li>
+              )}
             </ul>
           </div>
 
           {/* Newsletter Box */}
-          <div className="col-lg-4 col-md-6">
+          <div className="col-lg-3 col-md-6">
             <div className="p-4 rounded-4" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <h6 className="fw-bold mb-1">Join the OO Toys Family! 🎉</h6>
               <p className="text-muted small mb-3">

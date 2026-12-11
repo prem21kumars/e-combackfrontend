@@ -414,7 +414,7 @@ export const Navbar = () => {
                         </div>
                         {cat.active === false && (
                           <span className="badge bg-danger-subtle text-danger rounded-pill" style={{ fontSize: '0.68rem' }}>
-                            Out of Service
+                            Out of Stock
                           </span>
                         )}
                       </Link>
@@ -553,7 +553,7 @@ export const Navbar = () => {
                   >
                     <span>• {cat.name}</span>
                     {cat.active === false && (
-                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>Out of Service</span>
+                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>Out of Stock</span>
                     )}
                   </Link>
                 ))}

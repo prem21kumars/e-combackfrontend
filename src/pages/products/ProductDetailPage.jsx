@@ -317,7 +317,7 @@ export const ProductDetailPage = () => {
           <div className="mb-4">
             {product.categoryActive === false ? (
               <div className="alert alert-danger py-2 px-3 rounded-4 small mb-0 fw-semibold">
-                Out of Service — This product's category is currently inactive.
+                Out of Stock — This product's category is currently inactive.
               </div>
             ) : product.stock > 0 ? (
               <div className="d-flex align-items-center gap-2">
@@ -366,7 +366,7 @@ export const ProductDetailPage = () => {
               onClick={handleAddToCart}
             >
               {product.categoryActive === false ? (
-                <span>Out of Service</span>
+                <span>Out of Stock</span>
               ) : isAdded ? (
                 <>
                   <Check size={20} />

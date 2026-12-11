@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, Link, useParams } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, Link, useParams, useNavigate } from 'react-router-dom';
 import { 
   Filter, 
   SlidersHorizontal, 
@@ -16,6 +16,7 @@ import { CATEGORIES } from '../../data/categories';
 export const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { categorySlug } = useParams();
+  const navigate = useNavigate();
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(CATEGORIES);
@@ -90,6 +91,18 @@ export const ProductsPage = () => {
 
   const updateParam = (key, value) => {
     const newParams = new URLSearchParams(searchParams);
+    if (key === 'category') {
+      newParams.delete('category');
+      const queryStr = newParams.toString();
+      if (!value || value === 'all') {
+        navigate(queryStr ? `/products?${queryStr}` : '/products');
+      } else {
+        navigate(queryStr ? `/categories/${value}?${queryStr}` : `/categories/${value}`);
+      }
+      setVisibleCount(12);
+      return;
+    }
+
     if (value && value !== 'all') {
       newParams.set(key, value);
     } else {
@@ -100,7 +113,11 @@ export const ProductsPage = () => {
   };
 
   const clearAllFilters = () => {
-    setSearchParams(new URLSearchParams());
+    if (categorySlug) {
+      navigate('/products');
+    } else {
+      setSearchParams(new URLSearchParams());
+    }
     setVisibleCount(12);
   };
 
@@ -137,7 +154,7 @@ export const ProductsPage = () => {
           <div className="row align-items-center g-3">
             <div className="col-md-8">
               <span className={`badge px-3 py-1 rounded-pill mb-2 fw-bold ${isCategoryInactive ? 'bg-warning text-dark' : 'bg-white text-dark'}`}>
-                {isCategoryInactive ? 'Inactive • Out of Service' : activeCategoryObj.badgeText}
+                {isCategoryInactive ? 'Inactive • Out of Stock' : activeCategoryObj.badgeText}
               </span>
               <h2 className="display-6 fw-bold mb-1">{activeCategoryObj.name}</h2>
               <p className="mb-0 text-white-50">{activeCategoryObj.description}</p>
@@ -155,7 +172,7 @@ export const ProductsPage = () => {
         {isCategoryInactive && (
           <div className="alert alert-danger rounded-4 py-3 px-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-              <strong>Out of Service:</strong> The <strong>{activeCategoryObj.name}</strong> category is currently marked as Inactive. Items in this category cannot be ordered right now.
+              <strong>Out of Stock:</strong> The <strong>{activeCategoryObj.name}</strong> category is currently marked as Inactive. Items in this category cannot be ordered right now.
             </div>
             <button type="button" className="btn btn-sm btn-outline-danger rounded-pill px-3" onClick={clearAllFilters}>
               Browse Active Categories
@@ -255,7 +272,7 @@ export const ProductsPage = () => {
                     <span>{cat.name}</span>
                     {cat.active === false && (
                       <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
-                        Out of Service
+                        Out of Stock
                       </span>
                     )}
                   </button>

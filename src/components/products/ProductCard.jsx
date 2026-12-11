@@ -43,7 +43,7 @@ export const ProductCard = ({ product }) => {
       <div className="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style={{ zIndex: 2 }}>
         {product.categoryActive === false && (
           <span className="badge bg-danger rounded-pill px-2 py-1 fw-bold shadow-sm">
-            Out of Service
+            Out of Stock
           </span>
         )}
         {product.discountPercentage > 0 && (
@@ -175,7 +175,7 @@ export const ProductCard = ({ product }) => {
                 className="btn btn-secondary w-100 rounded-pill py-2 fw-bold"
                 style={{ fontSize: '0.88rem' }}
               >
-                Out of Service
+                Out of Stock
               </button>
             ) : (
               <button
