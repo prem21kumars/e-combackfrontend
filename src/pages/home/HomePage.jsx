@@ -22,6 +22,7 @@ export const HomePage = () => {
   const [newArrivals, setNewArrivals] = useState([]);
   const [educationalToys, setEducationalToys] = useState([]);
   const [dealToys, setDealToys] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [loading, setLoading] = useState(true);
 
   // Home page newsletter state
@@ -32,7 +33,13 @@ export const HomePage = () => {
   useEffect(() => {
     const loadHomeData = async () => {
       try {
-        const all = await productService.getProducts();
+        const [all, catList] = await Promise.all([
+          productService.getProducts(),
+          productService.getCategories({ includeInactive: true }),
+        ]);
+        if (Array.isArray(catList) && catList.length > 0) {
+          setCategories(catList);
+        }
         setFeaturedProducts(all.filter((p) => p.isFeatured).slice(0, 4));
         setBestSellers(all.filter((p) => p.isBestSeller).slice(0, 4));
         setNewArrivals(all.filter((p) => p.isNewArrival).slice(0, 4));
@@ -214,22 +221,30 @@ export const HomePage = () => {
         </div>
 
         <div className="category-grid">
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => {
+            const isInactive = cat.active === false;
+            return (
             <Link
               key={cat.id}
               to={`/categories/${cat.slug}`}
               className="text-decoration-none text-dark"
             >
               <div
-                className="tw-card h-100 p-3 text-center d-flex flex-column align-items-center justify-content-between"
+                className="tw-card h-100 p-3 text-center d-flex flex-column align-items-center justify-content-between position-relative"
                 style={{
                   backgroundColor: '#ffffff',
-                  borderColor: 'rgba(0,0,0,0.08)',
+                  borderColor: isInactive ? '#fca5a5' : 'rgba(0,0,0,0.08)',
+                  opacity: isInactive ? 0.72 : 1,
                   transition: 'all 0.25s ease'
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-6px)')}
                 onMouseLeave={(e) => (e.currentTarget.style.transform = 'translateY(0)')}
               >
+                {isInactive && (
+                  <span className="badge bg-danger rounded-pill position-absolute top-0 end-0 m-2" style={{ fontSize: '0.68rem', zIndex: 2 }}>
+                    Out of Service
+                  </span>
+                )}
                 <div
                   className="rounded-circle mb-3 overflow-hidden d-flex align-items-center justify-content-center shadow-sm position-relative"
                   style={{ width: '85px', height: '85px', border: `3px solid ${cat.color}`, backgroundColor: cat.bgColor || '#f0f9ff' }}
@@ -238,6 +253,7 @@ export const HomePage = () => {
                     src={cat.image}
                     alt={cat.name}
                     className="w-100 h-100 object-fit-cover"
+                    style={isInactive ? { filter: 'grayscale(70%)' } : undefined}
                     loading="lazy"
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
@@ -251,10 +267,13 @@ export const HomePage = () => {
                   </span>
                 </div>
                 <h6 className="fw-bold mb-1" style={{ fontSize: '0.9rem' }}>{cat.name}</h6>
-                <small className="text-muted" style={{ fontSize: '0.75rem' }}>{cat.badgeText}</small>
+                <small className={isInactive ? 'text-danger fw-bold' : 'text-muted'} style={{ fontSize: '0.75rem' }}>
+                  {isInactive ? 'Out of Service' : cat.badgeText}
+                </small>
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
       </section>
 

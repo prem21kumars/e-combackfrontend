@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from 'react';
-import { FolderTree, Plus, Edit2, Sparkles, Check } from 'lucide-react';
+import { FolderTree, Plus, CheckCircle2, AlertCircle, Power, PowerOff } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
+import ImageUploadField from '../../components/common/ImageUploadField';
 
 export const AdminCategoriesPage = () => {
-  const [categories, setCategories] = useState(CATEGORIES);
+  const [categories, setCategories] = useState(CATEGORIES.map((c) => ({ ...c, active: true })));
   const [products, setProducts] = useState([]);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [catError, setCatError] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [savingCat, setSavingCat] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
   const [newCat, setNewCat] = useState({
     name: '',
     description: '',
-    badgeText: 'Curated',
+    badgeText: 'Active',
     color: '#0284c7',
+    active: true,
     image: 'https://i.etsystatic.com/66558843/r/il/51f202/8415066900/il_794xN.8415066900_8l9h.jpg',
   });
 
   useEffect(() => {
     productService.getProducts().then(setProducts);
-    productService.getCategories().then((data) => {
+    productService.getAdminCategories().then((data) => {
       if (Array.isArray(data) && data.length > 0) {
         setCategories(data);
       }
@@ -28,24 +34,65 @@ export const AdminCategoriesPage = () => {
     return products.filter((p) => p.category?.toLowerCase() === categoryName?.toLowerCase()).length;
   };
 
+  const handleToggleStatus = async (cat) => {
+    const targetId = cat.backendId || cat.id;
+    const nextActive = cat.active === false;
+    setTogglingId(targetId);
+    setFeedback(null);
+    try {
+      await productService.toggleCategoryStatus(targetId, nextActive);
+      setCategories((prev) =>
+        prev.map((item) =>
+          (item.backendId || item.id) === targetId
+            ? {
+                ...item,
+                active: nextActive,
+                badgeText: nextActive ? 'Active' : 'Out of Service',
+                color: nextActive ? '#0284c7' : '#dc2626',
+              }
+            : item
+        )
+      );
+      setFeedback({
+        type: 'success',
+        text: nextActive
+          ? `"${cat.name}" is now Active.`
+          : `"${cat.name}" is now Inactive (Out of Service).`,
+      });
+      setTimeout(() => setFeedback(null), 3000);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err.response?.data?.message || err.message || 'Failed to update category status',
+      });
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const handleCreateCategory = async (e) => {
     e.preventDefault();
     if (!newCat.name.trim()) return;
 
+    setCatError('');
+    setSavingCat(true);
     try {
       const created = await productService.createCategory(newCat);
       setCategories([...categories, created]);
+      setShowAddModal(false);
+      setNewCat({
+        name: '',
+        description: '',
+        badgeText: 'Active',
+        color: '#0284c7',
+        active: true,
+        image: 'https://i.etsystatic.com/66558843/r/il/51f202/8415066900/il_794xN.8415066900_8l9h.jpg',
+      });
     } catch (err) {
-      console.warn('Create category error:', err);
+      setCatError(err.response?.data?.message || err.message || 'Failed to create category');
+    } finally {
+      setSavingCat(false);
     }
-    setShowAddModal(false);
-    setNewCat({
-      name: '',
-      description: '',
-      badgeText: 'Curated',
-      color: '#0284c7',
-      image: 'https://i.etsystatic.com/66558843/r/il/51f202/8415066900/il_794xN.8415066900_8l9h.jpg',
-    });
   };
 
   return (
@@ -54,7 +101,9 @@ export const AdminCategoriesPage = () => {
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
           <h1 className="h4 fw-bolder mb-1">Category Management</h1>
-          <p className="text-muted small mb-0">Organize toys into parent-friendly collections and age pathways.</p>
+          <p className="text-muted small mb-0">
+            Organize toys into parent-friendly collections and switch categories Active or Inactive (Out of Service).
+          </p>
         </div>
         <button
           type="button"
@@ -66,48 +115,103 @@ export const AdminCategoriesPage = () => {
         </button>
       </div>
 
+      {feedback && (
+        <div
+          className={`alert ${feedback.type === 'error' ? 'alert-danger' : 'alert-success'} py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-0`}
+        >
+          {feedback.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
       {/* Categories Grid */}
       <div className="row g-4">
-        {categories.map((cat) => (
-          <div key={cat.id} className="col-md-6 col-lg-3">
-            <div className="bg-white rounded-4 border p-3 shadow-sm h-100 d-flex flex-column justify-content-between">
-              <div>
-                <div className="rounded-3 overflow-hidden position-relative mb-3" style={{ height: '140px' }}>
-                  <img
-                    src={cat.image}
-                    alt={cat.name}
-                    className="w-100 h-100 object-fit-cover"
-                  />
-                  <span
-                    className="position-absolute top-0 start-0 m-2 badge text-white"
-                    style={{ backgroundColor: cat.color }}
-                  >
-                    {cat.badgeText || 'Active'}
-                  </span>
+        {categories.map((cat) => {
+          const isActive = cat.active !== false;
+          const rowKey = cat.backendId || cat.id;
+          const isToggling = togglingId === rowKey;
+          return (
+            <div key={cat.id} className="col-md-6 col-lg-3">
+              <div
+                className={`bg-white rounded-4 border p-3 shadow-sm h-100 d-flex flex-column justify-content-between ${
+                  !isActive ? 'border-danger border-opacity-50' : ''
+                }`}
+              >
+                <div>
+                  <div className="rounded-3 overflow-hidden position-relative mb-3" style={{ height: '140px' }}>
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      className="w-100 h-100 object-fit-cover"
+                      style={!isActive ? { filter: 'grayscale(70%)', opacity: 0.65 } : undefined}
+                    />
+                    <span
+                      className={`position-absolute top-0 start-0 m-2 badge text-white ${
+                        isActive ? '' : 'bg-danger'
+                      }`}
+                      style={isActive ? { backgroundColor: cat.color || '#0284c7' } : undefined}
+                    >
+                      {isActive ? 'Active' : 'Out of Service'}
+                    </span>
+                    {!isActive && (
+                      <span className="position-absolute bottom-0 start-0 end-0 bg-danger bg-opacity-90 text-white text-center py-1 fw-bold" style={{ fontSize: '0.72rem' }}>
+                        INACTIVE &bull; OUT OF SERVICE
+                      </span>
+                    )}
+                  </div>
+                  <h5 className="fw-bold mb-1">{cat.name}</h5>
+                  <p className="text-muted small mb-3" style={{ minHeight: '40px' }}>
+                    {cat.description}
+                  </p>
                 </div>
-                <h5 className="fw-bold mb-1">{cat.name}</h5>
-                <p className="text-muted small mb-3" style={{ minHeight: '40px' }}>
-                  {cat.description}
-                </p>
-              </div>
 
-              <div className="d-flex align-items-center justify-content-between pt-3 border-top">
-                <span className="badge bg-light text-dark border">
-                  {getProductCount(cat.name)} Products
-                </span>
-                <span className="small text-muted">Slug: /{cat.slug}</span>
+                <div className="d-flex flex-column gap-2 pt-3 border-top">
+                  <div className="d-flex align-items-center justify-content-between">
+                    <span className="badge bg-light text-dark border">
+                      {getProductCount(cat.name)} Products
+                    </span>
+                    <span className="small text-muted text-truncate ms-2">Slug: /{cat.slug}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => handleToggleStatus(cat)}
+                    className={`btn btn-sm rounded-pill w-100 fw-semibold d-flex align-items-center justify-content-center gap-1 ${
+                      isActive ? 'btn-outline-danger' : 'btn-success text-white'
+                    }`}
+                  >
+                    {isActive ? <PowerOff size={14} /> : <Power size={14} />}
+                    <span>
+                      {isToggling
+                        ? 'Updating...'
+                        : isActive
+                        ? 'Set Inactive (Out of Service)'
+                        : 'Set Active'}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Add Category Modal */}
       {showAddModal && (
         <>
           <div className="mobile-nav-overlay" onClick={() => setShowAddModal(false)}></div>
-          <div className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border" style={{ width: '90%', maxWidth: '480px', zIndex: 1100 }}>
+          <div
+            className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border"
+            style={{ width: '90%', maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto', zIndex: 1100 }}
+          >
             <h5 className="fw-bold mb-3">Create New Toy Category</h5>
+            {catError && (
+              <div className="alert alert-danger py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-3">
+                <AlertCircle size={16} />
+                <span>{catError}</span>
+              </div>
+            )}
             <form onSubmit={handleCreateCategory}>
               <div className="mb-3">
                 <label className="form-label small fw-bold">Category Name *</label>
@@ -134,14 +238,27 @@ export const AdminCategoriesPage = () => {
 
               <div className="row g-2 mb-3">
                 <div className="col-6">
-                  <label className="form-label small fw-bold">Badge Text</label>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm rounded-pill"
-                    placeholder="e.g. Melody & Rhythm"
-                    value={newCat.badgeText}
-                    onChange={(e) => setNewCat({ ...newCat, badgeText: e.target.value })}
-                  />
+                  <label className="form-label small fw-bold">Status</label>
+                  <div className="btn-group w-100" role="group">
+                    <button
+                      type="button"
+                      className={`btn btn-sm rounded-start-pill fw-semibold ${
+                        newCat.active ? 'btn-success text-white' : 'btn-outline-secondary'
+                      }`}
+                      onClick={() => setNewCat({ ...newCat, active: true, badgeText: 'Active' })}
+                    >
+                      Active
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn btn-sm rounded-end-pill fw-semibold ${
+                        !newCat.active ? 'btn-danger text-white' : 'btn-outline-secondary'
+                      }`}
+                      onClick={() => setNewCat({ ...newCat, active: false, badgeText: 'Out of Service' })}
+                    >
+                      Inactive
+                    </button>
+                  </div>
                 </div>
                 <div className="col-6">
                   <label className="form-label small fw-bold">Brand Color</label>
@@ -155,21 +272,21 @@ export const AdminCategoriesPage = () => {
               </div>
 
               <div className="mb-4">
-                <label className="form-label small fw-bold">Banner Image URL</label>
-                <input
-                  type="url"
-                  className="form-control form-control-sm rounded-pill"
+                <ImageUploadField
+                  label="Category Banner Image"
                   value={newCat.image}
-                  onChange={(e) => setNewCat({ ...newCat, image: e.target.value })}
+                  onChange={(url) => setNewCat((prev) => ({ ...prev, image: url }))}
+                  folder="categories"
+                  previewHeight="150px"
                 />
               </div>
 
               <div className="d-flex justify-content-end gap-2">
-                <button type="button" className="btn btn-light rounded-pill px-3" onClick={() => setShowAddModal(false)}>
+                <button type="button" className="btn btn-light rounded-pill px-3" onClick={() => setShowAddModal(false)} disabled={savingCat}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-tw-primary rounded-pill px-4">
-                  Save Category
+                <button type="submit" className="btn btn-tw-primary rounded-pill px-4" disabled={savingCat}>
+                  {savingCat ? 'Saving...' : 'Save Category'}
                 </button>
               </div>
             </form>

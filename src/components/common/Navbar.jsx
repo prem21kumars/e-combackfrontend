@@ -17,6 +17,7 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { CATEGORIES } from '../../data/categories';
+import { productService } from '../../services/productService';
 import logoImg from '../../assets/Logo-removebg.png';
 
 export const Navbar = () => {
@@ -28,6 +29,17 @@ export const Navbar = () => {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [ageDropdownOpen, setAgeDropdownOpen] = useState(false);
+  const [categories, setCategories] = useState(CATEGORIES);
+
+  useEffect(() => {
+    productService.getCategories({ includeInactive: true })
+      .then((cats) => {
+        if (Array.isArray(cats) && cats.length > 0) {
+          setCategories(cats);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
@@ -382,22 +394,29 @@ export const Navbar = () => {
                     className="py-2 bg-white rounded-4 shadow-lg border"
                     style={{ width: '280px' }}
                   >
-                    {CATEGORIES.map((cat) => (
+                    {categories.map((cat) => (
                       <Link
                         key={cat.id}
                         to={`/categories/${cat.slug}`}
-                        className="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                        className="dropdown-item px-3 py-2 d-flex align-items-center justify-content-between gap-2"
                         onClick={() => setCategoryDropdownOpen(false)}
                       >
-                        <span
-                          style={{
-                            width: '10px',
-                            height: '10px',
-                            borderRadius: '50%',
-                            backgroundColor: cat.color
-                          }}
-                        />
-                        <span>{cat.name}</span>
+                        <div className="d-flex align-items-center gap-2">
+                          <span
+                            style={{
+                              width: '10px',
+                              height: '10px',
+                              borderRadius: '50%',
+                              backgroundColor: cat.color
+                            }}
+                          />
+                          <span className={cat.active === false ? 'text-muted' : ''}>{cat.name}</span>
+                        </div>
+                        {cat.active === false && (
+                          <span className="badge bg-danger-subtle text-danger rounded-pill" style={{ fontSize: '0.68rem' }}>
+                            Out of Service
+                          </span>
+                        )}
                       </Link>
                     ))}
                     <div className="dropdown-divider my-1"></div>
@@ -525,14 +544,17 @@ export const Navbar = () => {
                 <div className="px-3 pt-2 text-muted fw-bold small text-uppercase">
                   Categories
                 </div>
-                {CATEGORIES.slice(0, 5).map((cat) => (
+                {categories.slice(0, 5).map((cat) => (
                   <Link
                     key={cat.id}
                     to={`/categories/${cat.slug}`}
-                    className="nav-link text-secondary py-1 px-3"
+                    className="nav-link text-secondary py-1 px-3 d-flex align-items-center justify-content-between"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    • {cat.name}
+                    <span>• {cat.name}</span>
+                    {cat.active === false && (
+                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>Out of Service</span>
+                    )}
                   </Link>
                 ))}
                 <div className="px-3 pt-2 text-muted fw-bold small text-uppercase">

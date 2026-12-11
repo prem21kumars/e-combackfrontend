@@ -30,6 +30,7 @@ export const normalizeProduct = (p) => {
     category: p.categoryName || p.category || 'Educational Toys',
     categoryId: p.categoryId,
     categorySlug: p.categorySlug,
+    categoryActive: p.categoryActive !== false,
     description: p.description || p.shortDescription || '',
     shortDescription: p.shortDescription || p.description || '',
     price: basePrice,
@@ -140,29 +141,116 @@ export const productService = {
   /**
    * Fetch all categories: GET /api/v1/categories
    */
-  async getCategories() {
+  async getCategories({ includeInactive = true } = {}) {
     try {
-      const response = await apiClient.get('/categories?hierarchical=false');
+      const response = await apiClient.get(`/categories?hierarchical=false&includeInactive=${includeInactive}`);
       const cats = response.data?.data;
       if (Array.isArray(cats) && cats.length > 0) {
-        return cats.map((c) => ({
-          id: c.slug || String(c.id),
-          backendId: c.id,
-          slug: c.slug,
-          name: c.name,
-          description: c.description || 'Explore our vibrant toy collection.',
-          image: c.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
-          icon: 'Sparkles',
-          badgeText: 'Active',
-          bgColor: '#e0f2fe',
-          color: '#0284c7',
-        }));
+        return cats.map((c) => {
+          const isActive = c.active !== false;
+          return {
+            id: c.slug || String(c.id),
+            backendId: c.id,
+            slug: c.slug,
+            name: c.name,
+            description: c.description || 'Explore our vibrant toy collection.',
+            image: c.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
+            icon: 'Sparkles',
+            active: isActive,
+            badgeText: isActive ? 'Active' : 'Out of Service',
+            bgColor: isActive ? '#e0f2fe' : '#fee2e2',
+            color: isActive ? '#0284c7' : '#dc2626',
+          };
+        });
       }
     } catch (err) {
       console.warn('Backend /categories failed, falling back to local categories:', err.message);
     }
 
-    return getStorageItem(CATEGORIES_STORAGE_KEY, CATEGORIES);
+    return getStorageItem(CATEGORIES_STORAGE_KEY, CATEGORIES).map((c) => ({
+      ...c,
+      active: c.active !== false,
+    }));
+  },
+
+  /**
+   * Admin: Fetch all categories (active & inactive): GET /api/v1/admin/categories
+   */
+  async getAdminCategories() {
+    try {
+      const response = await apiClient.get('/admin/categories');
+      const cats = response.data?.data;
+      if (Array.isArray(cats) && cats.length > 0) {
+        return cats.map((c) => {
+          const isActive = c.active !== false;
+          return {
+            id: c.slug || String(c.id),
+            backendId: c.id,
+            slug: c.slug,
+            name: c.name,
+            description: c.description || 'Explore our vibrant toy collection.',
+            image: c.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
+            icon: 'Sparkles',
+            active: isActive,
+            badgeText: isActive ? 'Active' : 'Out of Service',
+            bgColor: isActive ? '#e0f2fe' : '#fee2e2',
+            color: isActive ? '#0284c7' : '#dc2626',
+          };
+        });
+      }
+    } catch (err) {
+      console.warn('Backend /admin/categories failed, falling back:', err.message);
+    }
+    return this.getCategories({ includeInactive: true });
+  },
+
+  /**
+   * Admin: Toggle category Active / Inactive (Out of Service): PATCH /api/v1/admin/categories/{id}/status
+   */
+  async toggleCategoryStatus(categoryIdOrSlug, active) {
+    try {
+      const response = await apiClient.patch(`/admin/categories/${categoryIdOrSlug}/status`, {
+        active: Boolean(active),
+      });
+      const updated = response.data?.data;
+      if (updated) {
+        return {
+          ...updated,
+          active: updated.active !== false,
+          badgeText: updated.active !== false ? 'Active' : 'Out of Service',
+          color: updated.active !== false ? '#0284c7' : '#dc2626',
+        };
+      }
+      return { active: Boolean(active) };
+    } catch (err) {
+      const local = getStorageItem(CATEGORIES_STORAGE_KEY, CATEGORIES);
+      const updatedList = local.map((c) =>
+        String(c.backendId) === String(categoryIdOrSlug) || String(c.id) === String(categoryIdOrSlug) || c.slug === String(categoryIdOrSlug)
+          ? {
+              ...c,
+              active: Boolean(active),
+              badgeText: active ? 'Active' : 'Out of Service',
+              color: active ? '#0284c7' : '#dc2626',
+            }
+          : c
+      );
+      setStorageItem(CATEGORIES_STORAGE_KEY, updatedList);
+      return { active: Boolean(active) };
+    }
+  },
+
+  /**
+   * Admin: Upload product or category image file: POST /api/v1/admin/uploads/image
+   */
+  async uploadImage(file, folder = 'general') {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await apiClient.post(`/admin/uploads/image?folder=${encodeURIComponent(folder)}`, formData);
+    const payload = response.data?.data || response.data;
+    if (!payload?.imageUrl) {
+      throw new Error('Upload succeeded but server did not return an image URL.');
+    }
+    return payload.imageUrl;
   },
 
   /**
@@ -182,6 +270,10 @@ export const productService = {
       };
       const response = await apiClient.post('/admin/categories', payload);
       const created = response.data?.data;
+      if (categoryData.active === false && created?.id) {
+        await apiClient.patch(`/admin/categories/${created.id}/status`, { active: false });
+      }
+      const isActive = categoryData.active !== false;
       return {
         id: created?.slug || String(created?.id || slug),
         backendId: created?.id,
@@ -189,8 +281,9 @@ export const productService = {
         name: created?.name || categoryData.name,
         description: created?.description || categoryData.description,
         image: created?.imageUrl || categoryData.image,
-        badgeText: 'Curated',
-        color: categoryData.color || '#0284c7',
+        active: isActive,
+        badgeText: isActive ? 'Active' : 'Out of Service',
+        color: isActive ? (categoryData.color || '#0284c7') : '#dc2626',
       };
     } catch (err) {
       console.warn('Backend /admin/categories creation failed, saving locally:', err.message);
@@ -278,6 +371,16 @@ export const productService = {
           : undefined,
         featured: Boolean(productData.isFeatured),
         status: productData.isActive === false ? 'ARCHIVED' : 'PUBLISHED',
+        images: productData.image
+          ? [
+              {
+                imageUrl: productData.image,
+                altText: productData.name,
+                primary: true,
+                displayOrder: 0,
+              },
+            ]
+          : undefined,
       };
 
       const response = await apiClient.put(`/admin/products/${id}`, payload);

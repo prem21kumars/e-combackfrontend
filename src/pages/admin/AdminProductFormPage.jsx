@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, Save, Sparkles, Image as ImageIcon, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Save, Sparkles, AlertCircle } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
+import ImageUploadField from '../../components/common/ImageUploadField';
 
 export const AdminProductFormPage = () => {
   const { id } = useParams();
@@ -339,32 +340,19 @@ export const AdminProductFormPage = () => {
 
             {/* Right Column: Image Preview & Badges */}
             <div className="col-lg-4">
-              <div className="p-3 rounded-4 bg-light border mb-4">
-                <label className="form-label small fw-bold text-muted d-flex align-items-center gap-1">
-                  <ImageIcon size={16} />
-                  <span>Image Preview</span>
-                </label>
-                <div className="rounded-3 overflow-hidden bg-white border text-center mb-3" style={{ height: '200px' }}>
-                  <img
-                    src={formData.image}
-                    alt="Preview"
-                    className="w-100 h-100 object-fit-cover"
-                    onError={(e) => {
-                      e.target.src = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80';
-                    }}
-                  />
-                </div>
-                <input
-                  type="url"
-                  name="image"
-                  className="form-control form-control-sm rounded-pill"
-                  placeholder="https://images.unsplash.com/..."
+              <div className="mb-4">
+                <ImageUploadField
+                  label="Image Preview"
                   value={formData.image}
-                  onChange={handleChange}
+                  onChange={(url) => {
+                    setFormData((prev) => ({ ...prev, image: url }));
+                    if (errors.image) setErrors((prev) => ({ ...prev, image: null }));
+                    if (globalError) setGlobalError('');
+                  }}
+                  folder="products"
+                  previewHeight="200px"
+                  error={errors.image}
                 />
-                <small className="text-muted d-block mt-1" style={{ fontSize: '0.72rem' }}>
-                  Enter a direct image URL or Unsplash photo link.
-                </small>
               </div>
 
               {/* Promotional Flags */}

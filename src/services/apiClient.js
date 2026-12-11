@@ -17,9 +17,12 @@ const apiClient = axios.create({
   withCredentials: true,
 });
 
-// Interceptor for attaching real JWT bearer tokens
+// Interceptor for attaching real JWT bearer tokens & handling FormData
 apiClient.interceptors.request.use(
   (config) => {
+    if (config.data instanceof FormData && config.headers) {
+      delete config.headers['Content-Type'];
+    }
     try {
       const authData = localStorage.getItem('OO Toys_auth');
       if (authData) {

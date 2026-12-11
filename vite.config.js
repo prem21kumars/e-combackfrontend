@@ -17,6 +17,11 @@ export default defineConfig({
           });
         },
       },
+      '/uploads': {
+        target: 'http://localhost:8002',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 })

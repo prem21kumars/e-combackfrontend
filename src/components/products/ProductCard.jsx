@@ -41,6 +41,11 @@ export const ProductCard = ({ product }) => {
     <div className="tw-card h-100 d-flex flex-column position-relative">
       {/* Top badges */}
       <div className="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style={{ zIndex: 2 }}>
+        {product.categoryActive === false && (
+          <span className="badge bg-danger rounded-pill px-2 py-1 fw-bold shadow-sm">
+            Out of Service
+          </span>
+        )}
         {product.discountPercentage > 0 && (
           <span className="tw-badge tw-badge-sale">
             {product.discountPercentage}% OFF
@@ -163,26 +168,37 @@ export const ProductCard = ({ product }) => {
           </div>
 
           <div className="d-flex gap-2">
-            <button
-              type="button"
-              className={`btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 ${
-                isAdded ? 'btn-success' : 'btn-tw-primary'
-              }`}
-              onClick={handleAddToCart}
-              style={{ fontSize: '0.88rem' }}
-            >
-              {isAdded ? (
-                <>
-                  <Check size={16} />
-                  <span>Added!</span>
-                </>
-              ) : (
-                <>
-                  <ShoppingCart size={16} />
-                  <span>Add to Cart</span>
-                </>
-              )}
-            </button>
+            {product.categoryActive === false ? (
+              <button
+                type="button"
+                disabled
+                className="btn btn-secondary w-100 rounded-pill py-2 fw-bold"
+                style={{ fontSize: '0.88rem' }}
+              >
+                Out of Service
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 ${
+                  isAdded ? 'btn-success' : 'btn-tw-primary'
+                }`}
+                onClick={handleAddToCart}
+                style={{ fontSize: '0.88rem' }}
+              >
+                {isAdded ? (
+                  <>
+                    <Check size={16} />
+                    <span>Added!</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart size={16} />
+                    <span>Add to Cart</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 

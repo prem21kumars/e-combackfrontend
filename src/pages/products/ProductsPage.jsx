@@ -18,6 +18,7 @@ export const ProductsPage = () => {
   const { categorySlug } = useParams();
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [loading, setLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -34,21 +35,32 @@ export const ProductsPage = () => {
   // Pagination / Load more
   const [visibleCount, setVisibleCount] = useState(12);
 
-  // Fetch products
+  // Fetch products & live categories
   useEffect(() => {
     const fetchProducts = async () => {
       setLoading(true);
       try {
-        const data = await productService.getProducts({
-          category: currentCategory,
-          ageGroup: currentAge,
-          search: currentSearch,
-          sortBy: currentSort,
-          minPrice: currentMinPrice,
-          maxPrice: currentMaxPrice,
-        });
+        const [data, catList] = await Promise.all([
+          productService.getProducts({
+            category: currentCategory,
+            ageGroup: currentAge,
+            search: currentSearch,
+            sortBy: currentSort,
+            minPrice: currentMinPrice,
+            maxPrice: currentMaxPrice,
+          }),
+          productService.getCategories({ includeInactive: true }),
+        ]);
 
-        let filtered = data;
+        const effectiveCats = Array.isArray(catList) && catList.length > 0 ? catList : CATEGORIES;
+        setCategories(effectiveCats);
+        const inactiveSet = new Set(
+          effectiveCats.filter((c) => c.active === false).map((c) => c.name?.toLowerCase())
+        );
+
+        let filtered = data.map((p) =>
+          inactiveSet.has(p.category?.toLowerCase()) ? { ...p, categoryActive: false } : p
+        );
         if (isSpecialOffer) {
           filtered = filtered.filter((p) => p.isSpecialOffer || (p.discountPercentage >= 20));
         }
@@ -92,9 +104,10 @@ export const ProductsPage = () => {
     setVisibleCount(12);
   };
 
-  const activeCategoryObj = CATEGORIES.find(
+  const activeCategoryObj = categories.find(
     (c) => c.slug === currentCategory || c.name.toLowerCase() === currentCategory.toLowerCase()
   );
+  const isCategoryInactive = activeCategoryObj?.active === false;
 
   const displayedProducts = products.slice(0, visibleCount);
 
@@ -112,14 +125,19 @@ export const ProductsPage = () => {
 
       {/* Header Banner if Category active */}
       {activeCategoryObj ? (
+        <>
         <div 
           className="rounded-4 p-4 mb-4 text-white position-relative overflow-hidden"
-          style={{ background: `linear-gradient(135deg, ${activeCategoryObj.color}, #1e293b)` }}
+          style={{
+            background: isCategoryInactive
+              ? 'linear-gradient(135deg, #dc2626, #7f1d1d)'
+              : `linear-gradient(135deg, ${activeCategoryObj.color}, #1e293b)`,
+          }}
         >
           <div className="row align-items-center g-3">
             <div className="col-md-8">
-              <span className="badge bg-white text-dark px-3 py-1 rounded-pill mb-2 fw-bold">
-                {activeCategoryObj.badgeText}
+              <span className={`badge px-3 py-1 rounded-pill mb-2 fw-bold ${isCategoryInactive ? 'bg-warning text-dark' : 'bg-white text-dark'}`}>
+                {isCategoryInactive ? 'Inactive • Out of Service' : activeCategoryObj.badgeText}
               </span>
               <h2 className="display-6 fw-bold mb-1">{activeCategoryObj.name}</h2>
               <p className="mb-0 text-white-50">{activeCategoryObj.description}</p>
@@ -134,6 +152,17 @@ export const ProductsPage = () => {
             </div>
           </div>
         </div>
+        {isCategoryInactive && (
+          <div className="alert alert-danger rounded-4 py-3 px-4 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+              <strong>Out of Service:</strong> The <strong>{activeCategoryObj.name}</strong> category is currently marked as Inactive. Items in this category cannot be ordered right now.
+            </div>
+            <button type="button" className="btn btn-sm btn-outline-danger rounded-pill px-3" onClick={clearAllFilters}>
+              Browse Active Categories
+            </button>
+          </div>
+        )}
+        </>
       ) : (
         <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 pb-2 border-bottom">
           <div>
@@ -212,18 +241,23 @@ export const ProductsPage = () => {
                 >
                   All Categories
                 </button>
-                {CATEGORIES.map((cat) => (
+                {categories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
-                    className={`btn btn-sm text-start rounded-pill px-3 py-1 ${
+                    className={`btn btn-sm text-start rounded-pill px-3 py-1 d-flex align-items-center justify-content-between ${
                       currentCategory === cat.slug || currentCategory === cat.name
                         ? 'btn-primary text-white'
                         : 'btn-light'
                     }`}
                     onClick={() => updateParam('category', cat.slug)}
                   >
-                    {cat.name}
+                    <span>{cat.name}</span>
+                    {cat.active === false && (
+                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                        Out of Service
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>

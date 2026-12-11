@@ -124,6 +124,7 @@ export const ProductDetailPage = () => {
     : product.price;
 
   const handleAddToCart = () => {
+    if (product.categoryActive === false) return;
     addToCart(product, quantity);
     setIsAdded(true);
     setTimeout(() => setIsAdded(false), 1500);
@@ -314,7 +315,11 @@ export const ProductDetailPage = () => {
 
           {/* Stock Availability */}
           <div className="mb-4">
-            {product.stock > 0 ? (
+            {product.categoryActive === false ? (
+              <div className="alert alert-danger py-2 px-3 rounded-4 small mb-0 fw-semibold">
+                Out of Service — This product's category is currently inactive.
+              </div>
+            ) : product.stock > 0 ? (
               <div className="d-flex align-items-center gap-2">
                 <span className="tw-badge tw-badge-stock">
                   In Stock ({product.stock} units ready to ship)
@@ -333,6 +338,7 @@ export const ProductDetailPage = () => {
                 type="button"
                 className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={product.categoryActive === false}
               >
                 -
               </button>
@@ -341,6 +347,7 @@ export const ProductDetailPage = () => {
                 type="button"
                 className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                 onClick={() => setQuantity((q) => Math.min(product.stock || 99, q + 1))}
+                disabled={product.categoryActive === false}
               >
                 +
               </button>
@@ -348,11 +355,19 @@ export const ProductDetailPage = () => {
 
             <button
               type="button"
-              className={`btn flex-grow-1 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 ${isAdded ? 'btn-success' : 'btn-tw-primary'
-                }`}
+              disabled={product.categoryActive === false}
+              className={`btn flex-grow-1 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 ${
+                product.categoryActive === false
+                  ? 'btn-secondary'
+                  : isAdded
+                  ? 'btn-success'
+                  : 'btn-tw-primary'
+              }`}
               onClick={handleAddToCart}
             >
-              {isAdded ? (
+              {product.categoryActive === false ? (
+                <span>Out of Service</span>
+              ) : isAdded ? (
                 <>
                   <Check size={20} />
                   <span>Added to Cart!</span>
