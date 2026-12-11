@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Trash2, 
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
+import { couponService } from '../../services/couponService';
 import { formatCurrency } from '../../utils/formatters';
 
 export const CartPage = () => {
@@ -40,14 +41,29 @@ export const CartPage = () => {
 
   const [couponInput, setCouponInput] = useState('');
   const [couponMessage, setCouponMessage] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [activeCoupons, setActiveCoupons] = useState([]);
   const navigate = useNavigate();
 
-  const handleApplyCoupon = (e) => {
+  useEffect(() => {
+    couponService.getPublicActiveCoupons()
+      .then(setActiveCoupons)
+      .catch(() => {});
+  }, []);
+
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (!couponInput.trim()) return;
-    const res = applyPromoCode(couponInput);
-    setCouponMessage(res);
-    setCouponInput('');
+    if (!couponInput.trim() || applyingCoupon) return;
+    setApplyingCoupon(true);
+    try {
+      const res = await applyPromoCode(couponInput);
+      setCouponMessage(res);
+      if (res?.success) {
+        setCouponInput('');
+      }
+    } finally {
+      setApplyingCoupon(false);
+    }
   };
 
   if (cartItems.length === 0) {
@@ -235,20 +251,44 @@ export const CartPage = () => {
                     <input
                       type="text"
                       className="form-control form-control-sm rounded-start-pill text-uppercase"
-                      placeholder="Try TOYJOY10"
+                      placeholder="Enter promo code"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
+                      disabled={applyingCoupon}
                     />
-                    <button type="submit" className="btn btn-tw-secondary btn-sm rounded-end-pill px-3">
-                      Apply
+                    <button type="submit" className="btn btn-tw-secondary btn-sm rounded-end-pill px-3" disabled={applyingCoupon}>
+                      {applyingCoupon ? 'Applying...' : 'Apply'}
                     </button>
                   </div>
                   {couponMessage && !couponMessage.success && (
                     <small className="text-danger d-block mt-1">{couponMessage.message}</small>
                   )}
-                  <small className="text-muted mt-1 d-block" style={{ fontSize: '0.75rem' }}>
-                    Tip: Enter <strong>TOYJOY10</strong> for 10% off!
-                  </small>
+                  {activeCoupons.length > 0 && (
+                    <div className="mt-2 d-flex flex-wrap gap-1 align-items-center">
+                      <span className="text-muted" style={{ fontSize: '0.72rem' }}>Available:</span>
+                      {activeCoupons.slice(0, 3).map((ac) => (
+                        <button
+                          key={ac.id}
+                          type="button"
+                          className="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1"
+                          style={{ fontSize: '0.72rem', cursor: 'pointer' }}
+                          onClick={async () => {
+                            setCouponInput(ac.code);
+                            setApplyingCoupon(true);
+                            try {
+                              const res = await applyPromoCode(ac.code);
+                              setCouponMessage(res);
+                            } finally {
+                              setApplyingCoupon(false);
+                            }
+                          }}
+                          title={ac.discountType === 'PERCENTAGE' ? `${ac.discountValue}% OFF` : `₹${ac.discountValue} OFF`}
+                        >
+                          {ac.code}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </form>
               )}
             </div>

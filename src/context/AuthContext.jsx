@@ -11,6 +11,12 @@ export const AuthProvider = ({ children }) => {
     // Check initial session
     const current = authService.getCurrentUser();
     setAuthData(current);
+
+    const handleSessionExpired = () => {
+      setAuthData(null);
+    };
+    window.addEventListener('auth:session-expired', handleSessionExpired);
+    return () => window.removeEventListener('auth:session-expired', handleSessionExpired);
   }, []);
 
   const login = async (email, password, role = 'customer') => {

@@ -3,6 +3,7 @@ import { getStorageItem, setStorageItem } from '../utils/storage';
 import { useAuth } from './AuthContext';
 import { cartService } from '../services/cartService';
 import { gstService } from '../services/gstService';
+import { couponService } from '../services/couponService';
 
 const CartContext = createContext();
 const CART_STORAGE_KEY = 'OO Toys_cart';
@@ -254,16 +255,41 @@ export const CartProvider = ({ children }) => {
   };
 
   /**
-   * Apply promotional coupon code
+   * Apply promotional coupon code (validates against backend /api/v1/coupons/validate first)
    */
-  const applyPromoCode = (code) => {
+  const applyPromoCode = async (code) => {
     const cleanCode = code ? code.trim().toUpperCase() : '';
-    if (VALID_PROMOS[cleanCode]) {
-      setPromoCode({ code: cleanCode, ...VALID_PROMOS[cleanCode] });
-      showToast(`Promo "${cleanCode}" applied successfully! 🎉`);
-      return { success: true, message: 'Promo applied successfully!' };
-    } else {
-      return { success: false, message: 'Invalid promo code. Try TOYJOY10 or SUPERKID' };
+    if (!cleanCode) {
+      return { success: false, message: 'Please enter a coupon code.' };
+    }
+
+    try {
+      const result = await couponService.validateCoupon(cleanCode, subtotal);
+      if (result?.valid) {
+        const type = result.discountType === 'FIXED_AMOUNT' ? 'flat' : 'percent';
+        const val = Number(result.discountValue ?? result.discountAmount ?? 0);
+        setPromoCode({
+          code: result.code || cleanCode,
+          type,
+          value: val,
+          minOrder: Number(result.minOrderAmount || 0),
+          maxDiscount: result.maxDiscountAmount != null ? Number(result.maxDiscountAmount) : null,
+          label: result.message || `${result.code || cleanCode} applied`,
+          fromBackend: true,
+        });
+        showToast(`Promo "${result.code || cleanCode}" applied successfully! 🎉`);
+        return { success: true, message: result.message || 'Promo applied successfully!' };
+      }
+      return { success: false, message: result?.message || 'Invalid or expired coupon code.' };
+    } catch (err) {
+      // Fallback only when backend is unreachable
+      if (!err.response && VALID_PROMOS[cleanCode]) {
+        setPromoCode({ code: cleanCode, ...VALID_PROMOS[cleanCode] });
+        showToast(`Promo "${cleanCode}" applied successfully! 🎉`);
+        return { success: true, message: 'Promo applied successfully!' };
+      }
+      const errMsg = err.response?.data?.message || 'Invalid or expired coupon code.';
+      return { success: false, message: errMsg };
     }
   };
 
@@ -293,11 +319,14 @@ export const CartProvider = ({ children }) => {
   // Coupon discount calculation
   let promoDiscount = 0;
   if (promoCode && subtotal > 0) {
-    if (promoCode.type === 'percent') {
-      promoDiscount = Math.round((subtotal * promoCode.value) / 100);
-    } else if (promoCode.type === 'flat') {
-      if (!promoCode.minOrder || subtotal >= promoCode.minOrder) {
-        promoDiscount = promoCode.value;
+    if (!promoCode.minOrder || subtotal >= promoCode.minOrder) {
+      if (promoCode.type === 'percent') {
+        promoDiscount = Math.round((subtotal * promoCode.value) / 100);
+        if (promoCode.maxDiscount != null && promoDiscount > promoCode.maxDiscount) {
+          promoDiscount = Math.round(promoCode.maxDiscount);
+        }
+      } else if (promoCode.type === 'flat') {
+        promoDiscount = Math.min(subtotal, promoCode.value);
       }
     }
   }

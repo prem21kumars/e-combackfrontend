@@ -15,7 +15,8 @@ import {
   LogOut,
   RotateCcw,
   Mail,
-  Percent
+  Percent,
+  Ticket
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { productService } from '../services/productService';
@@ -125,6 +126,7 @@ export const AdminLayout = () => {
 
             <NavLink
               to="/admin/products"
+              end
               className={({ isActive }) =>
                 `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
                 }`
@@ -208,6 +210,18 @@ export const AdminLayout = () => {
             </NavLink>
 
             <NavLink
+              to="/admin/coupons"
+              className={({ isActive }) =>
+                `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
+                }`
+              }
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Ticket size={18} />
+              <span>Coupons</span>
+            </NavLink>
+
+            <NavLink
               to="/admin/reports"
               className={({ isActive }) =>
                 `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
@@ -226,15 +240,15 @@ export const AdminLayout = () => {
           <div className="d-grid gap-2">
             <Link
               to="/"
-              className="btn btn-outline-primary btn-sm rounded-pill d-flex align-items-center justify-content-center gap-2"
+              className="btn btn-outline-primary btn-sm rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 py-2"
             >
-              <Store size={16} />
+              <Store size={15} />
               <span>View Customer Store</span>
             </Link>
 
             <button
               type="button"
-              className="btn btn-light btn-sm rounded-pill text-muted d-flex align-items-center justify-content-center gap-2"
+              className="btn btn-light btn-sm rounded-pill text-muted fw-semibold d-flex align-items-center justify-content-center gap-2 py-2 border"
               onClick={handleResetData}
               title="Reset store data back to default catalog"
             >
@@ -244,7 +258,7 @@ export const AdminLayout = () => {
 
             <button
               type="button"
-              className="btn btn-link text-danger btn-sm text-decoration-none d-flex align-items-center justify-content-center gap-1"
+              className="btn btn-link text-danger btn-sm fw-semibold text-decoration-none d-flex align-items-center justify-content-center gap-1 mt-1"
               onClick={handleLogout}
             >
               <LogOut size={14} />
@@ -255,29 +269,39 @@ export const AdminLayout = () => {
       </aside>
 
       {/* Main Admin Area */}
-      <div className="flex-grow-1 d-flex flex-column min-vh-100 overflow-hidden">
+      <div className="flex-grow-1 d-flex flex-column min-vh-100 overflow-hidden admin-main-canvas">
         {/* Top Navbar */}
-        <header className="bg-white border-bottom px-4 py-3 d-flex align-items-center justify-content-between">
+        <header className="admin-topbar px-3 px-md-4 py-3 d-flex align-items-center justify-content-between">
           <div className="d-flex align-items-center gap-3">
             <button
               type="button"
-              className="btn btn-light d-md-none p-2 rounded-3"
+              className="btn btn-light border d-md-none p-2 rounded-3"
               onClick={() => setSidebarOpen(true)}
             >
               <Menu size={20} />
             </button>
+            <div className="d-none d-md-flex align-items-center gap-2">
+              <span className="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold" style={{ backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
+                <span className="admin-live-dot" />
+                Live Console · Storefront Sync
+              </span>
+            </div>
           </div>
 
           <div className="d-flex align-items-center gap-3">
             <div className="text-end d-none d-sm-block">
-              <div className="fw-bold small">{user?.name || 'Administrator'}</div>
-              <div className="text-muted" style={{ fontSize: '0.75rem' }}>{user?.email || 'Operations Admin'}</div>
+              <div className="fw-bold small text-dark">{user?.name || 'Administrator'}</div>
+              <div className="text-muted" style={{ fontSize: '0.73rem' }}>{user?.email || 'Operations Admin'}</div>
             </div>
             <div
-              className="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white"
-              style={{ width: '38px', height: '38px', background: 'linear-gradient(135deg, #7c3aed, #0284c7)' }}
+              className="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm position-relative"
+              style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, #2563eb, #4f46e5)' }}
             >
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
+              <span
+                className="position-absolute bottom-0 end-0 rounded-circle border border-2 border-white"
+                style={{ width: '11px', height: '11px', backgroundColor: '#10b981' }}
+              />
             </div>
           </div>
         </header>
