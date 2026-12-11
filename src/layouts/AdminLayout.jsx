@@ -13,13 +13,11 @@ import {
   X,
   ShieldAlert,
   LogOut,
-  RotateCcw,
   Mail,
   Percent,
   Ticket
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { productService } from '../services/productService';
 import Toast from '../components/common/Toast';
 import logoImg from '../assets/Logo-removebg.png';
 
@@ -32,13 +30,6 @@ export const AdminLayout = () => {
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
-  };
-
-  const handleResetData = async () => {
-    if (window.confirm('Reset all products & orders back to initial catalog?')) {
-      await productService.resetToDefaults();
-      window.location.reload();
-    }
   };
 
   if (!isLoggedIn) {
@@ -246,16 +237,6 @@ export const AdminLayout = () => {
               <Store size={15} />
               <span>View Customer Store</span>
             </Link>
-
-            <button
-              type="button"
-              className="btn btn-light btn-sm rounded-pill text-muted fw-semibold d-flex align-items-center justify-content-center gap-2 py-2 border"
-              onClick={handleResetData}
-              title="Reset store data back to default catalog"
-            >
-              <RotateCcw size={14} />
-              <span>Reset Store Data</span>
-            </button>
 
             <button
               type="button"
