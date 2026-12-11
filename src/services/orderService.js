@@ -87,6 +87,7 @@ const mapBackendOrder = (o) => {
             ]
           : []),
     subtotal: Number(o.subtotal ?? o.totalAmount ?? 0),
+    taxAmount: Number(o.taxAmount ?? 0),
     shipping: Number(o.shippingFee ?? 0),
     discount: Number(o.discountAmount ?? 0),
     total: Number(o.totalAmount ?? 0),
@@ -196,6 +197,7 @@ export const orderService = {
       customer: orderPayload.customer,
       items: orderPayload.items,
       subtotal: orderPayload.subtotal,
+      taxAmount: orderPayload.taxAmount || 0,
       shipping: orderPayload.shipping || 0,
       discount: orderPayload.discount || 0,
       total: orderPayload.total,

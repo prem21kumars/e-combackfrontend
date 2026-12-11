@@ -26,7 +26,7 @@ export const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user, isLoggedIn } = useAuth();
-  const { addToCart } = useCart();
+  const { addToCart, showGstOnProducts, gstPercentage, gstLabel } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
 
   const [product, setProduct] = useState(null);
@@ -269,19 +269,26 @@ export const ProductDetailPage = () => {
           </div>
 
           {/* Pricing block */}
-          <div className="bg-light p-3 rounded-4 mb-4 border d-flex align-items-baseline gap-3">
-            <span className="display-6 fw-bold text-dark">
-              {formatCurrency(discountedPrice)}
-            </span>
-            {product.discountPercentage > 0 && (
-              <>
-                <span className="fs-5 text-muted text-decoration-line-through">
-                  {formatCurrency(product.price)}
-                </span>
-                <span className="badge bg-danger rounded-pill px-3 py-1 fw-bold">
-                  Save {formatCurrency(product.price - discountedPrice)} ({product.discountPercentage}% OFF)
-                </span>
-              </>
+          <div className="bg-light p-3 rounded-4 mb-4 border">
+            <div className="d-flex align-items-baseline gap-3 flex-wrap">
+              <span className="display-6 fw-bold text-dark">
+                {formatCurrency(discountedPrice)}
+              </span>
+              {product.discountPercentage > 0 && (
+                <>
+                  <span className="fs-5 text-muted text-decoration-line-through">
+                    {formatCurrency(product.price)}
+                  </span>
+                  <span className="badge bg-danger rounded-pill px-3 py-1 fw-bold">
+                    Save {formatCurrency(product.price - discountedPrice)} ({product.discountPercentage}% OFF)
+                  </span>
+                </>
+              )}
+            </div>
+            {showGstOnProducts && (
+              <div className="small text-muted mt-1">
+                + <strong>{gstPercentage}% {gstLabel}</strong> ({formatCurrency(Math.round((discountedPrice * gstPercentage) / 100))}) applied automatically at checkout
+              </div>
             )}
           </div>
 

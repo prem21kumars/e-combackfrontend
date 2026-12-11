@@ -20,7 +20,19 @@ import { cartService } from '../../services/cartService';
 import { formatCurrency } from '../../utils/formatters';
 
 export const CheckoutPage = () => {
-  const { cartItems, cartCount, subtotal, shipping, promoDiscount, promoCode, total, clearCart } = useCart();
+  const {
+    cartItems,
+    cartCount,
+    subtotal,
+    shipping,
+    promoDiscount,
+    promoCode,
+    gstPercentage,
+    gstLabel,
+    gstAmount,
+    total,
+    clearCart,
+  } = useCart();
   const { user, isLoggedIn, demoLoginCustomer } = useAuth();
   const navigate = useNavigate();
 
@@ -225,6 +237,8 @@ export const CheckoutPage = () => {
         subtotal,
         shipping,
         discount: promoDiscount,
+        taxAmount: gstAmount,
+        gstPercentage,
         total,
         paymentMethod: formData.paymentMethod,
         shippingAddressId,
@@ -468,6 +482,10 @@ export const CheckoutPage = () => {
                     <span>- {formatCurrency(promoDiscount)}</span>
                   </div>
                 )}
+                <div className="d-flex justify-content-between text-muted">
+                  <span>{gstLabel} ({gstPercentage}%)</span>
+                  <span>+ {formatCurrency(gstAmount)}</span>
+                </div>
                 <div className="d-flex justify-content-between text-muted">
                   <span>Shipping</span>
                   <span>{shipping === 0 ? <strong className="text-success">FREE</strong> : formatCurrency(shipping)}</span>

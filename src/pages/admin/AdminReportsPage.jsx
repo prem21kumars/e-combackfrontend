@@ -43,6 +43,7 @@ export const AdminReportsPage = () => {
     ? Number(backendStats.totalRevenue)
     : orders.reduce((sum, o) => sum + (o.total || 0), 0);
   const totalUnitsSold = orders.reduce((sum, o) => sum + (o.items?.reduce((is, i) => is + i.quantity, 0) || 0), 0);
+  const totalGstCollected = orders.reduce((sum, o) => sum + Number(o.taxAmount || 0), 0);
   const effectiveOrdersCount = backendStats?.totalOrders != null ? Number(backendStats.totalOrders) : orders.length;
   const averageOrderValue = effectiveOrdersCount > 0 ? Math.round(totalGrossRevenue / effectiveOrdersCount) : 0;
 
@@ -73,21 +74,28 @@ export const AdminReportsPage = () => {
 
       {/* Top 3 Metric Cards */}
       <div className="row g-3">
-        <div className="col-md-4">
+        <div className="col-md-3 col-sm-6">
           <div className="bg-white p-4 rounded-4 border shadow-sm">
             <span className="text-muted small fw-bold text-uppercase d-block mb-1">Total Revenue</span>
             <h3 className="fw-bolder text-primary mb-1">{formatCurrency(totalGrossRevenue)}</h3>
-            <span className="text-success small fw-semibold">↑ 18.4% from last period</span>
+            <span className="text-success small fw-semibold">Gross store sales</span>
           </div>
         </div>
-        <div className="col-md-4">
+        <div className="col-md-3 col-sm-6">
+          <div className="bg-white p-4 rounded-4 border shadow-sm">
+            <span className="text-muted small fw-bold text-uppercase d-block mb-1">Total GST Collected</span>
+            <h3 className="fw-bolder text-info mb-1">{formatCurrency(totalGstCollected)}</h3>
+            <span className="text-muted small">Based on configured GST rate</span>
+          </div>
+        </div>
+        <div className="col-md-3 col-sm-6">
           <div className="bg-white p-4 rounded-4 border shadow-sm">
             <span className="text-muted small fw-bold text-uppercase d-block mb-1">Average Order Value (AOV)</span>
             <h3 className="fw-bolder text-dark mb-1">{formatCurrency(averageOrderValue)}</h3>
             <span className="text-muted small">Based on {orders.length} orders</span>
           </div>
         </div>
-        <div className="col-md-4">
+        <div className="col-md-3 col-sm-6">
           <div className="bg-white p-4 rounded-4 border shadow-sm">
             <span className="text-muted small fw-bold text-uppercase d-block mb-1">Toy Units Dispatched</span>
             <h3 className="fw-bolder text-success mb-1">{totalUnitsSold} Units</h3>

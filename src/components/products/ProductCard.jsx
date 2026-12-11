@@ -6,7 +6,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { formatCurrency } from '../../utils/formatters';
 
 export const ProductCard = ({ product }) => {
-  const { addToCart } = useCart();
+  const { addToCart, showGstOnProducts, gstPercentage, gstLabel } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const [isAdded, setIsAdded] = useState(false);
   const [imgSrc, setImgSrc] = useState(product.image);
@@ -144,13 +144,20 @@ export const ProductCard = ({ product }) => {
 
         {/* Pricing & Add To Cart Button */}
         <div className="pt-2 border-top mt-2">
-          <div className="d-flex align-items-baseline gap-2 mb-3">
-            <span className="fw-bolder fs-5 text-dark">
-              {formatCurrency(discountedPrice)}
-            </span>
-            {product.discountPercentage > 0 && (
-              <span className="text-muted text-decoration-line-through small">
-                {formatCurrency(product.price)}
+          <div className="d-flex align-items-baseline justify-content-between gap-2 mb-3">
+            <div className="d-flex align-items-baseline gap-2">
+              <span className="fw-bolder fs-5 text-dark">
+                {formatCurrency(discountedPrice)}
+              </span>
+              {product.discountPercentage > 0 && (
+                <span className="text-muted text-decoration-line-through small">
+                  {formatCurrency(product.price)}
+                </span>
+              )}
+            </div>
+            {showGstOnProducts && (
+              <span className="badge bg-light text-secondary border" style={{ fontSize: '0.7rem' }}>
+                + {gstPercentage}% {gstLabel}
               </span>
             )}
           </div>

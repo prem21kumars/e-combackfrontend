@@ -26,6 +26,9 @@ export const CartPage = () => {
     shipping, 
     promoDiscount, 
     promoCode, 
+    gstPercentage,
+    gstLabel,
+    gstAmount,
     total, 
     updateQuantity, 
     removeFromCart, 
@@ -151,10 +154,15 @@ export const CartPage = () => {
                       </button>
                     </div>
 
-                    <div className="text-end" style={{ minWidth: '90px' }}>
+                    <div className="text-end" style={{ minWidth: '105px' }}>
                       <div className="fw-bolder">
                         {formatCurrency(item.discountedPrice * item.quantity)}
                       </div>
+                      {gstPercentage > 0 && (
+                        <small className="text-muted d-block" style={{ fontSize: '0.72rem' }}>
+                          + {gstPercentage}% {gstLabel}: {formatCurrency(Math.round((item.discountedPrice * item.quantity * gstPercentage) / 100))}
+                        </small>
+                      )}
                     </div>
 
                     <button
@@ -265,6 +273,11 @@ export const CartPage = () => {
                   <span>- {formatCurrency(promoDiscount)}</span>
                 </div>
               )}
+
+              <div className="d-flex justify-content-between text-muted small">
+                <span>{gstLabel} ({gstPercentage}%)</span>
+                <span>{gstAmount > 0 ? `+ ${formatCurrency(gstAmount)}` : formatCurrency(0)}</span>
+              </div>
 
               <div className="d-flex justify-content-between text-muted small">
                 <span>Estimated Shipping</span>

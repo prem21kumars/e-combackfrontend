@@ -14,7 +14,8 @@ import {
   ShieldAlert,
   LogOut,
   RotateCcw,
-  Mail
+  Mail,
+  Percent
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { productService } from '../services/productService';
@@ -192,6 +193,18 @@ export const AdminLayout = () => {
             >
               <Mail size={18} />
               <span>Email Alerts</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/gst-settings"
+              className={({ isActive }) =>
+                `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
+                }`
+              }
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Percent size={18} />
+              <span>GST</span>
             </NavLink>
 
             <NavLink

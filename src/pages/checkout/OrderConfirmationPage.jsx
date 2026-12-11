@@ -124,6 +124,12 @@ export const OrderConfirmationPage = () => {
           </div>
 
           {/* Totals */}
+          {order?.taxAmount > 0 && (
+            <div className="d-flex justify-content-between text-muted small pb-2">
+              <span>GST</span>
+              <span>+ {formatCurrency(order.taxAmount)}</span>
+            </div>
+          )}
           <div className="d-flex justify-content-between align-items-baseline pt-2">
             <span className="fw-bold text-dark fs-5">Total Paid</span>
             <span className="display-6 fw-bold text-primary">{formatCurrency(order?.total || 0)}</span>

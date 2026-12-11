@@ -31,6 +31,7 @@ import AdminCategoriesPage from '../pages/admin/AdminCategoriesPage';
 import AdminOrdersPage from '../pages/admin/AdminOrdersPage';
 import AdminInventoryPage from '../pages/admin/AdminInventoryPage';
 import AdminEmailSettingsPage from '../pages/admin/AdminEmailSettingsPage';
+import AdminGstSettingsPage from '../pages/admin/AdminGstSettingsPage';
 import AdminReportsPage from '../pages/admin/AdminReportsPage';
 
 // 404 Not Found Component
@@ -89,6 +90,7 @@ export const AppRoutes = () => {
         <Route path="orders" element={<AdminOrdersPage />} />
         <Route path="inventory" element={<AdminInventoryPage />} />
         <Route path="email-settings" element={<AdminEmailSettingsPage />} />
+        <Route path="gst-settings" element={<AdminGstSettingsPage />} />
         <Route path="reports" element={<AdminReportsPage />} />
       </Route>
     </Routes>

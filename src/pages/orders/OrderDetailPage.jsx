@@ -292,6 +292,12 @@ export const OrderDetailPage = () => {
                 <span>- {formatCurrency(order.discount)}</span>
               </div>
             )}
+            {order.taxAmount > 0 && (
+              <div className="d-flex justify-content-between text-muted small mb-2">
+                <span>GST</span>
+                <span>+ {formatCurrency(order.taxAmount)}</span>
+              </div>
+            )}
             <div className="d-flex justify-content-between text-muted small mb-2">
               <span>Shipping</span>
               <span>{order.shipping === 0 ? 'FREE' : formatCurrency(order.shipping)}</span>

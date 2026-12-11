@@ -2,10 +2,19 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { getStorageItem, setStorageItem } from '../utils/storage';
 import { useAuth } from './AuthContext';
 import { cartService } from '../services/cartService';
+import { gstService } from '../services/gstService';
 
 const CartContext = createContext();
 const CART_STORAGE_KEY = 'OO Toys_cart';
 const PROMO_STORAGE_KEY = 'OO Toys_promo';
+const GST_STORAGE_KEY = 'OO Toys_gst_settings';
+
+const DEFAULT_GST_SETTINGS = {
+  enabled: true,
+  gstPercentage: 5,
+  gstLabel: 'GST',
+  applyToAllProducts: true,
+};
 
 const VALID_PROMOS = {
   TOYJOY10: { type: 'percent', value: 10, label: '10% OFF Special Joy Discount' },
@@ -34,8 +43,43 @@ export const CartProvider = ({ children }) => {
   const { isLoggedIn } = useAuth();
   const [cartItems, setCartItems] = useState(() => getStorageItem(CART_STORAGE_KEY, []));
   const [promoCode, setPromoCode] = useState(() => getStorageItem(PROMO_STORAGE_KEY, null));
+  const [gstSettings, setGstSettings] = useState(() => getStorageItem(GST_STORAGE_KEY, DEFAULT_GST_SETTINGS));
   const [notification, setNotification] = useState(null);
   const hasSyncedRef = useRef(false);
+
+  const refreshGstSettings = async () => {
+    try {
+      const data = await gstService.getGstSettings();
+      if (data) {
+        const normalized = {
+          enabled: data.enabled !== false,
+          gstPercentage: Number(data.gstPercentage ?? 0),
+          gstLabel: data.gstLabel || 'GST',
+          applyToAllProducts: data.applyToAllProducts !== false,
+        };
+        setGstSettings(normalized);
+        setStorageItem(GST_STORAGE_KEY, normalized);
+      }
+    } catch (err) {
+      console.warn('Could not load store GST settings:', err.message);
+    }
+  };
+
+  const updateLocalGstSettings = (data) => {
+    if (!data) return;
+    const normalized = {
+      enabled: data.enabled !== false,
+      gstPercentage: Number(data.gstPercentage ?? 0),
+      gstLabel: data.gstLabel || 'GST',
+      applyToAllProducts: data.applyToAllProducts !== false,
+    };
+    setGstSettings(normalized);
+    setStorageItem(GST_STORAGE_KEY, normalized);
+  };
+
+  useEffect(() => {
+    refreshGstSettings();
+  }, []);
 
   // Sync cart from backend when user logs in (and push guest items if backend cart is empty)
   useEffect(() => {
@@ -258,7 +302,15 @@ export const CartProvider = ({ children }) => {
     }
   }
 
-  const total = Math.max(0, subtotal - promoDiscount + shipping);
+  // Dynamic GST calculation from admin settings
+  const gstEnabled = gstSettings?.enabled !== false;
+  const gstPercentage = gstEnabled ? Number(gstSettings?.gstPercentage || 0) : 0;
+  const gstLabel = gstSettings?.gstLabel || 'GST';
+  const showGstOnProducts = gstEnabled && gstPercentage > 0 && gstSettings?.applyToAllProducts !== false;
+  const taxableAmount = Math.max(0, subtotal - promoDiscount);
+  const gstAmount = gstEnabled && gstPercentage > 0 ? Math.round((taxableAmount * gstPercentage) / 100) : 0;
+
+  const total = taxableAmount + gstAmount + shipping;
 
   return (
     <CartContext.Provider
@@ -271,6 +323,12 @@ export const CartProvider = ({ children }) => {
         shipping,
         promoDiscount,
         promoCode,
+        gstSettings,
+        gstEnabled,
+        gstPercentage,
+        gstLabel,
+        gstAmount,
+        showGstOnProducts,
         total,
         notification,
         addToCart,
@@ -279,6 +337,8 @@ export const CartProvider = ({ children }) => {
         clearCart,
         applyPromoCode,
         removePromoCode,
+        refreshGstSettings,
+        updateLocalGstSettings,
       }}
     >
       {children}
