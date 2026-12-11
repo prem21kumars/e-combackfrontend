@@ -42,6 +42,7 @@ export const normalizeProduct = (p) => {
     ageGroup: p.ageGroup || (basePrice > 3000 ? '9+' : basePrice > 1500 ? '6-8' : '3-5'),
     stock: p.availableStock !== undefined ? p.availableStock : (p.stock ?? 20),
     availableStock: p.availableStock !== undefined ? p.availableStock : (p.stock ?? 20),
+    lowStockThreshold: p.lowStockThreshold !== undefined ? Number(p.lowStockThreshold) : 5,
     rating: Number(p.averageRating ?? p.rating ?? 4.8),
     reviewsCount: Number(p.totalReviews ?? p.reviewsCount ?? 45),
     popularity: p.popularity || 85,
@@ -223,7 +224,10 @@ export const productService = {
         salePrice: productData.discountPercentage > 0
           ? Number((productData.price * (1 - productData.discountPercentage / 100)).toFixed(2))
           : null,
-        initialStock: Number(productData.stock || 20),
+        initialStock: Number(productData.stock ?? 20),
+        lowStockThreshold: productData.lowStockThreshold !== undefined && productData.lowStockThreshold !== ''
+          ? Number(productData.lowStockThreshold)
+          : 5,
         featured: Boolean(productData.isFeatured),
         status: 'PUBLISHED',
         images: productData.image
@@ -255,8 +259,11 @@ export const productService = {
    */
   async updateProduct(id, productData) {
     try {
+      const slug = productData.slug ||
+        (productData.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const payload = {
         name: productData.name,
+        slug: slug,
         sku: productData.sku,
         description: productData.description,
         shortDescription: productData.shortDescription,
@@ -265,6 +272,10 @@ export const productService = {
         salePrice: productData.discountPercentage > 0
           ? Number((productData.price * (1 - productData.discountPercentage / 100)).toFixed(2))
           : null,
+        stock: productData.stock !== undefined && productData.stock !== '' ? Number(productData.stock) : undefined,
+        lowStockThreshold: productData.lowStockThreshold !== undefined && productData.lowStockThreshold !== ''
+          ? Number(productData.lowStockThreshold)
+          : undefined,
         featured: Boolean(productData.isFeatured),
         status: productData.isActive === false ? 'ARCHIVED' : 'PUBLISHED',
       };

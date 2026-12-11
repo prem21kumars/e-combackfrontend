@@ -13,7 +13,8 @@ import {
   X,
   ShieldAlert,
   LogOut,
-  RotateCcw
+  RotateCcw,
+  Mail
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { productService } from '../services/productService';
@@ -182,6 +183,18 @@ export const AdminLayout = () => {
             </NavLink>
 
             <NavLink
+              to="/admin/email-settings"
+              className={({ isActive }) =>
+                `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
+                }`
+              }
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Mail size={18} />
+              <span>Email Alerts</span>
+            </NavLink>
+
+            <NavLink
               to="/admin/reports"
               className={({ isActive }) =>
                 `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
@@ -240,13 +253,6 @@ export const AdminLayout = () => {
             >
               <Menu size={20} />
             </button>
-            <Link to="/admin" className="d-inline-flex align-items-center text-decoration-none">
-              <img
-                src={logoImg}
-                alt="Logo"
-                style={{ height: '100px', width: 'auto', objectFit: 'contain' }}
-              />
-            </Link>
           </div>
 
           <div className="d-flex align-items-center gap-3">

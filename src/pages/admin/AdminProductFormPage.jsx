@@ -19,6 +19,7 @@ export const AdminProductFormPage = () => {
     price: '',
     discountPercentage: '0',
     stock: '20',
+    lowStockThreshold: '5',
     image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
     description: '',
     isFeatured: false,
@@ -42,6 +43,7 @@ export const AdminProductFormPage = () => {
       price: '1899',
       discountPercentage: '10',
       stock: '30',
+      lowStockThreshold: '5',
       image: 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
       description: 'An interactive robotic toy featuring infrared sensors, voice commands, and programmable movement blocks for young engineers.',
       isFeatured: true,
@@ -77,6 +79,7 @@ export const AdminProductFormPage = () => {
             price: String(prod.price || ''),
             discountPercentage: String(prod.discountPercentage || 0),
             stock: String(prod.stock || 0),
+            lowStockThreshold: String(prod.lowStockThreshold ?? 5),
             image: prod.image || '',
             description: prod.description || '',
             isFeatured: Boolean(prod.isFeatured),
@@ -119,7 +122,10 @@ export const AdminProductFormPage = () => {
     const errs = {};
     if (!formData.name.trim()) errs.name = 'Toy name is required';
     if (!formData.price || Number(formData.price) <= 0) errs.price = 'Valid price greater than 0 is required';
-    if (!formData.stock || Number(formData.stock) < 0) errs.stock = 'Valid stock count is required';
+    if (formData.stock === '' || Number(formData.stock) < 0) errs.stock = 'Valid stock count is required';
+    if (formData.lowStockThreshold === '' || Number(formData.lowStockThreshold) < 0) {
+      errs.lowStockThreshold = 'Valid low stock threshold (0 or more) is required';
+    }
     if (!formData.image.trim()) errs.image = 'Image URL is required';
     if (!formData.description.trim()) errs.description = 'Description is required';
     
@@ -257,7 +263,7 @@ export const AdminProductFormPage = () => {
                   </select>
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-3 col-sm-6">
                   <label className="form-label small fw-bold text-muted">Original Price (₹) *</label>
                   <input
                     type="number"
@@ -270,7 +276,7 @@ export const AdminProductFormPage = () => {
                   {errors.price && <div className="invalid-feedback small">{errors.price}</div>}
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-3 col-sm-6">
                   <label className="form-label small fw-bold text-muted">Discount % (0-90)</label>
                   <input
                     type="number"
@@ -282,17 +288,38 @@ export const AdminProductFormPage = () => {
                   />
                 </div>
 
-                <div className="col-md-4">
+                <div className="col-md-3 col-sm-6">
                   <label className="form-label small fw-bold text-muted">Inventory Stock Units *</label>
                   <input
                     type="number"
                     name="stock"
+                    min="0"
                     className={`form-control rounded-pill ${errors.stock ? 'is-invalid' : ''}`}
                     placeholder="25"
                     value={formData.stock}
                     onChange={handleChange}
                   />
                   {errors.stock && <div className="invalid-feedback small">{errors.stock}</div>}
+                </div>
+
+                <div className="col-md-3 col-sm-6">
+                  <label className="form-label small fw-bold text-muted">Low Stock Alert *</label>
+                  <input
+                    type="number"
+                    name="lowStockThreshold"
+                    min="0"
+                    className={`form-control rounded-pill ${errors.lowStockThreshold ? 'is-invalid' : ''}`}
+                    placeholder="5"
+                    value={formData.lowStockThreshold}
+                    onChange={handleChange}
+                  />
+                  {errors.lowStockThreshold ? (
+                    <div className="invalid-feedback small">{errors.lowStockThreshold}</div>
+                  ) : (
+                    <small className="text-muted d-block mt-1" style={{ fontSize: '0.7rem' }}>
+                      Email alert when stock &le; this number
+                    </small>
+                  )}
                 </div>
 
                 <div className="col-12">

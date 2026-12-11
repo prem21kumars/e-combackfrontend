@@ -158,7 +158,7 @@ export const AdminProductsPage = () => {
                       )}
                     </td>
                     <td>
-                      <span className={`badge rounded-pill ${prod.stock < 15 ? 'bg-danger' : 'bg-success'}`}>
+                      <span className={`badge rounded-pill ${prod.stock <= (prod.lowStockThreshold ?? 5) ? 'bg-danger' : 'bg-success'}`}>
                         {prod.stock} units
                       </span>
                     </td>

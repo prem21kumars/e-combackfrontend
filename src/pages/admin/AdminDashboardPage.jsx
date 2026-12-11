@@ -60,7 +60,7 @@ export const AdminDashboardPage = () => {
   const totalOrders = stats?.totalOrders != null ? Number(stats.totalOrders) : orders.length;
   const totalRevenue = stats?.totalRevenue != null ? Number(stats.totalRevenue) : orders.reduce((sum, ord) => sum + (ord.total || 0), 0);
   const pendingOrders = stats?.pendingOrders != null ? Number(stats.pendingOrders) : orders.filter((o) => ['Ordered', 'Processing'].includes(o.orderStatus)).length;
-  const lowStockProducts = products.filter((p) => p.stock < 15);
+  const lowStockProducts = products.filter((p) => p.stock <= (p.lowStockThreshold ?? 5));
   const recentOrders = orders.slice(0, 5);
 
   return (

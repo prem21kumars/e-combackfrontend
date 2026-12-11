@@ -55,6 +55,16 @@ export const inventoryService = {
     });
     return response.data?.data || response.data;
   },
+
+  /**
+   * Admin: Update low stock threshold for a product: PUT /api/v1/admin/inventory/{productId}/threshold
+   */
+  async updateLowStockThreshold(productId, lowStockThreshold) {
+    const response = await apiClient.put(`/admin/inventory/${productId}/threshold`, {
+      lowStockThreshold: Number(lowStockThreshold),
+    });
+    return response.data?.data || response.data;
+  },
 };
 
 export default inventoryService;
