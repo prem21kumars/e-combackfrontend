@@ -116,7 +116,11 @@ const mapBackendOrder = (o) => {
       return o.status === 'CONFIRMED' || o.status === 'DELIVERED' ? 'Paid' : 'Pending';
     })(),
     orderStatus: normalizeOrderStatus(o.status),
-    trackingNumber: `TRK-IND-${String(o.id || 1000).padStart(6, '0')}`,
+    shipmentId: o.shipmentId || null,
+    carrier: o.carrier || '',
+    trackingNumber: o.trackingNumber || '',
+    trackingUrl: o.trackingUrl || '',
+    shipmentStatus: o.shipmentStatus || '',
     statusTimeline: [
       {
         status: normalizeOrderStatus(o.status),
@@ -340,5 +344,40 @@ export const orderService = {
       console.warn('Backend /admin/orders status update failed:', err.message);
     }
     return this.updateOrderStatus(orderId, status, notes);
+  },
+
+  /**
+   * Admin: Set or update delivery tracking ID & URL for customer order: PUT /api/v1/admin/orders/{id}/tracking
+   */
+  async updateAdminOrderTracking(orderId, trackingData) {
+    const rawId = typeof orderId === 'object'
+      ? (orderId?.orderNumber || orderId?.id || orderId?.backendId)
+      : orderId;
+
+    const payload = {
+      carrier: trackingData.carrier?.trim() || 'Courier',
+      trackingNumber: trackingData.trackingNumber?.trim() || '',
+      trackingUrl: trackingData.trackingUrl?.trim() || '',
+      status: trackingData.status ? String(trackingData.status).toUpperCase() : undefined,
+      notes: trackingData.notes?.trim() || undefined,
+    };
+
+    try {
+      const response = await apiClient.put(`/admin/orders/${rawId}/tracking`, payload);
+      if (response.data?.data) {
+        const mapped = mapBackendOrder(response.data.data);
+        const orders = initOrdersStorage();
+        const index = orders.findIndex((o) => String(o.id) === String(rawId) || o.orderNumber === String(rawId));
+        if (index !== -1) {
+          orders[index] = mapped;
+          setStorageItem(ORDERS_STORAGE_KEY, orders);
+        }
+        return mapped;
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to save tracking details';
+      throw new Error(msg);
+    }
+    return null;
   },
 };

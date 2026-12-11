@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Package, Truck, Calendar, ArrowRight, Eye, AlertCircle } from 'lucide-react';
+import { Package, Truck, Calendar, ArrowRight, Eye, AlertCircle, ExternalLink } from 'lucide-react';
 import { orderService } from '../../services/orderService';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/formatters';
@@ -114,6 +114,13 @@ export const OrderHistoryPage = () => {
                     {ord.orderStatus}
                   </span>
                   <div className="text-muted small mt-1">{ord.paymentMethod}</div>
+                  {(ord.trackingNumber || ord.trackingUrl) && (
+                    <div className="small mt-1 d-flex align-items-center gap-1 flex-wrap">
+                      <Truck size={13} className="text-primary" />
+                      <span className="fw-semibold text-dark">{ord.carrier || 'Tracking'}:</span>
+                      {ord.trackingNumber && <code className="text-primary">{ord.trackingNumber}</code>}
+                    </div>
+                  )}
                 </div>
 
                 {/* Items Preview */}
@@ -145,13 +152,27 @@ export const OrderHistoryPage = () => {
                   <div className="fw-bolder fs-5 text-dark mb-1">
                     {formatCurrency(ord.total)}
                   </div>
-                  <Link
-                    to={`/account/orders/${ord.id}`}
-                    className="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
-                  >
-                    <Eye size={14} />
-                    <span>View Details</span>
-                  </Link>
+                  <div className="d-flex flex-wrap justify-content-md-end gap-2">
+                    {ord.trackingUrl && (
+                      <a
+                        href={/^https?:\/\//i.test(ord.trackingUrl.trim()) ? ord.trackingUrl.trim() : `https://${ord.trackingUrl.trim()}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn-success btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1 text-white"
+                      >
+                        <Truck size={14} />
+                        <span>Track</span>
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
+                    <Link
+                      to={`/account/orders/${ord.id}`}
+                      className="btn btn-outline-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                    >
+                      <Eye size={14} />
+                      <span>View Details</span>
+                    </Link>
+                  </div>
                 </div>
 
               </div>

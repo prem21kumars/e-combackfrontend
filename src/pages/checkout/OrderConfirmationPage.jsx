@@ -96,7 +96,9 @@ export const OrderConfirmationPage = () => {
                 </div>
                 <div className="text-dark">Status: <span className="badge bg-success-subtle text-success">{order?.orderStatus || 'Ordered'}</span></div>
                 <div className="text-muted">Payment: {order?.paymentMethod}</div>
-                <div className="text-muted">Tracking Code: <strong>{order?.trackingNumber || 'TRK-IND-9912'}</strong></div>
+                <div className="text-muted">
+                  Tracking: <strong>{order?.trackingNumber || 'Will be assigned upon dispatch'}</strong>
+                </div>
               </div>
             </div>
           </div>

@@ -10,9 +10,13 @@ import {
   Clock, 
   AlertTriangle,
   XCircle,
-  Sparkles
+  Sparkles,
+  ExternalLink,
+  Copy,
+  Check
 } from 'lucide-react';
 import { orderService } from '../../services/orderService';
+import { shippingService } from '../../services/shippingService';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
@@ -26,6 +30,8 @@ export const OrderDetailPage = () => {
   const [cancelLoading, setCancelLoading] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const [shipmentInfo, setShipmentInfo] = useState(null);
+  const [copiedTracking, setCopiedTracking] = useState(false);
 
   useEffect(() => {
     const fetchOrder = async () => {
@@ -33,6 +39,15 @@ export const OrderDetailPage = () => {
       try {
         const found = await orderService.getOrderById(id);
         setOrder(found);
+        const orderNum = found?.orderNumber || found?.id;
+        if (orderNum) {
+          try {
+            const ship = await shippingService.getShipmentByOrder(orderNum);
+            if (ship) setShipmentInfo(ship);
+          } catch {
+            // No shipment assigned yet
+          }
+        }
       } catch (err) {
         console.error('Error fetching order details:', err);
       } finally {
@@ -213,17 +228,83 @@ export const OrderDetailPage = () => {
           </div>
         )}
 
+        {/* Tracking ID & URL Box (set by Admin) */}
+        {(() => {
+          const activeCarrier = shipmentInfo?.carrier || order.carrier;
+          const activeTrackNum = shipmentInfo?.trackingNumber || order.trackingNumber;
+          const activeTrackUrl = shipmentInfo?.trackingUrl || order.trackingUrl;
+          const safeUrl = activeTrackUrl
+            ? (/^https?:\/\//i.test(activeTrackUrl.trim()) ? activeTrackUrl.trim() : `https://${activeTrackUrl.trim()}`)
+            : '';
+
+          if (!isCancelled && (activeTrackNum || safeUrl)) {
+            return (
+              <div className="mt-4 p-3 rounded-4 bg-primary-subtle bg-opacity-10 border border-primary-subtle d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div className="d-flex align-items-center gap-3">
+                  <div className="rounded-circle bg-primary text-white p-2 d-flex align-items-center justify-content-center">
+                    <Truck size={20} />
+                  </div>
+                  <div>
+                    <div className="small text-muted fw-bold">
+                      Delivery Tracking {activeCarrier ? `via ${activeCarrier}` : ''}
+                    </div>
+                    {activeTrackNum && (
+                      <div className="d-flex align-items-center gap-2">
+                        <span className="fw-bolder text-dark font-monospace">{activeTrackNum}</span>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 text-decoration-none d-inline-flex align-items-center gap-1"
+                          onClick={() => {
+                            navigator.clipboard.writeText(activeTrackNum);
+                            setCopiedTracking(true);
+                            setTimeout(() => setCopiedTracking(false), 2000);
+                          }}
+                        >
+                          {copiedTracking ? <Check size={13} className="text-success" /> : <Copy size={13} />}
+                          <span className="small">{copiedTracking ? 'Copied' : 'Copy ID'}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {safeUrl && (
+                  <a
+                    href={safeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-tw-primary btn-sm rounded-pill px-4 d-inline-flex align-items-center gap-2 fw-bold shadow-sm"
+                  >
+                    <span>Track Package</span>
+                    <ExternalLink size={14} />
+                  </a>
+                )}
+              </div>
+            );
+          }
+
+          if (!isCancelled) {
+            return (
+              <div className="mt-4 p-3 rounded-4 bg-light border small text-muted d-flex align-items-center gap-2">
+                <Truck size={16} className="text-primary flex-shrink-0" />
+                <span>Tracking ID / URL will appear here as soon as your order is dispatched.</span>
+              </div>
+            );
+          }
+          return null;
+        })()}
+
         {/* Milestone logs */}
-        {order.statusTimeline && (
+        {(shipmentInfo?.trackingHistory?.length > 0 || order.statusTimeline) && (
           <div className="mt-4 pt-3 border-top">
             <h6 className="fw-bold small text-muted text-uppercase mb-3">Milestone Activity Log</h6>
             <div className="d-flex flex-column gap-2 small">
-              {order.statusTimeline.map((tl, index) => (
+              {(shipmentInfo?.trackingHistory?.length > 0 ? shipmentInfo.trackingHistory : order.statusTimeline).map((tl, index) => (
                 <div key={index} className="d-flex align-items-start gap-2 text-muted">
                   <span className="badge bg-light text-dark border">{tl.status}</span>
-                  <span>{tl.notes}</span>
+                  <span>{tl.statusDescription || tl.notes}</span>
                   <span className="ms-auto text-nowrap" style={{ fontSize: '0.75rem' }}>
-                    {formatDate(tl.timestamp)}
+                    {formatDate(tl.recordedAt || tl.timestamp)}
                   </span>
                 </div>
               ))}

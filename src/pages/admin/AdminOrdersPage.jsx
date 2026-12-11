@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  ShoppingBag, 
-  Search, 
-  Eye, 
-  Truck, 
-  CheckCircle2, 
-  Clock, 
-  MapPin, 
-  User,
-  Filter,
-  AlertCircle
+import {
+  ShoppingBag,
+  Search,
+  Eye,
+  Truck,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  Link2,
+  Send
 } from 'lucide-react';
 import { orderService } from '../../services/orderService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+
+const CARRIERS = ['Delhivery', 'BlueDart', 'DTDC', 'India Post', 'Ekart', 'Ecom Express', 'FedEx', 'DHL', 'Other'];
+
+const normalizeUrl = (url) => {
+  if (!url || !url.trim()) return '';
+  const trimmed = url.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
 
 export const AdminOrdersPage = () => {
   const [orders, setOrders] = useState([]);
@@ -20,6 +27,18 @@ export const AdminOrdersPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState(null);
+
+  // Delivery tracking editor state inside modal
+  const [trackingForm, setTrackingForm] = useState({
+    carrier: 'Delhivery',
+    customCarrier: '',
+    trackingNumber: '',
+    trackingUrl: '',
+    status: 'SHIPPED',
+    notes: '',
+  });
+  const [savingTracking, setSavingTracking] = useState(false);
+  const [trackingFeedback, setTrackingFeedback] = useState(null);
 
   const loadOrders = async () => {
     setLoading(true);
@@ -37,11 +56,33 @@ export const AdminOrdersPage = () => {
     loadOrders();
   }, []);
 
+  const syncTrackingFormFromOrder = (ord) => {
+    const rawCarrier = ord?.carrier || 'Delhivery';
+    const isKnown = CARRIERS.includes(rawCarrier);
+    const upperStatus = (ord?.orderStatus || 'ORDERED').toUpperCase();
+    const defaultNextStatus =
+      upperStatus === 'DELIVERED'
+        ? 'DELIVERED'
+        : upperStatus === 'CANCELLED'
+        ? 'CANCELLED'
+        : 'SHIPPED';
+
+    setTrackingForm({
+      carrier: isKnown ? rawCarrier : 'Other',
+      customCarrier: isKnown ? '' : rawCarrier,
+      trackingNumber: ord?.trackingNumber || '',
+      trackingUrl: ord?.trackingUrl || '',
+      status: defaultNextStatus,
+      notes: '',
+    });
+    setTrackingFeedback(null);
+  };
+
   const handleStatusChange = async (orderId, newStatus) => {
     try {
       await orderService.updateAdminOrderStatus(orderId, newStatus, `Status updated by Admin to ${newStatus}`);
       await loadOrders();
-      if (selectedOrder && selectedOrder.id === orderId) {
+      if (selectedOrder && (selectedOrder.id === orderId || selectedOrder.orderNumber === orderId)) {
         setSelectedOrder((prev) => ({ ...prev, orderStatus: newStatus }));
       }
     } catch (err) {
@@ -51,20 +92,74 @@ export const AdminOrdersPage = () => {
 
   const handleViewOrder = async (ord) => {
     setSelectedOrder(ord);
+    syncTrackingFormFromOrder(ord);
     try {
       const fullDetail = await orderService.getOrderById(ord.orderNumber || ord.id);
       if (fullDetail && fullDetail.items && fullDetail.items.length > 0) {
         setSelectedOrder(fullDetail);
+        syncTrackingFormFromOrder(fullDetail);
       }
     } catch (err) {
       console.warn('Could not fetch full order details:', err);
     }
   };
 
+  const handleSaveTracking = async (e) => {
+    e.preventDefault();
+    if (!selectedOrder) return;
+
+    const finalCarrier =
+      trackingForm.carrier === 'Other'
+        ? trackingForm.customCarrier.trim() || 'Courier'
+        : trackingForm.carrier;
+
+    if (!trackingForm.trackingNumber.trim() && !trackingForm.trackingUrl.trim()) {
+      setTrackingFeedback({ type: 'error', text: 'Please enter a Tracking ID or Tracking URL.' });
+      return;
+    }
+
+    setSavingTracking(true);
+    setTrackingFeedback(null);
+    try {
+      const updated = await orderService.updateAdminOrderTracking(
+        selectedOrder.orderNumber || selectedOrder.id,
+        {
+          carrier: finalCarrier,
+          trackingNumber: trackingForm.trackingNumber.trim(),
+          trackingUrl: trackingForm.trackingUrl.trim(),
+          status: trackingForm.status,
+          notes: trackingForm.notes.trim(),
+        }
+      );
+
+      if (updated) {
+        setSelectedOrder((prev) => ({
+          ...prev,
+          ...updated,
+          items: updated.items && updated.items.length > 0 ? updated.items : prev.items,
+        }));
+      }
+      await loadOrders();
+      setTrackingFeedback({
+        type: 'success',
+        text: 'Delivery tracking saved! Customer can now view the Tracking ID and URL in their Orders page.',
+      });
+    } catch (err) {
+      setTrackingFeedback({
+        type: 'error',
+        text: err.message || 'Failed to save delivery tracking details.',
+      });
+    } finally {
+      setSavingTracking(false);
+    }
+  };
+
   const filtered = orders.filter((o) => {
-    const matchesSearch = o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          o.customer?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          o.customer?.email?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.customer?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.customer?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (o.trackingNumber || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus = statusFilter === 'all' || o.orderStatus === statusFilter;
     return matchesSearch && matchesStatus;
   });
@@ -75,20 +170,22 @@ export const AdminOrdersPage = () => {
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
           <h1 className="h4 fw-bolder mb-1">Customer Orders Management</h1>
-          <p className="text-muted small mb-0">Review pending orders, advance fulfillment stages, and track packages.</p>
+          <p className="text-muted small mb-0">
+            Review pending orders, advance fulfillment stages, and assign delivery Tracking ID &amp; Tracking URL for customers.
+          </p>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column flex-md-row gap-3 justify-content-between">
-        <div className="input-group" style={{ maxWidth: '360px' }}>
+        <div className="input-group" style={{ maxWidth: '380px' }}>
           <span className="input-group-text bg-light border-end-0 rounded-start-pill">
             <Search size={16} className="text-muted" />
           </span>
           <input
             type="text"
             className="form-control form-control-sm rounded-end-pill border-start-0"
-            placeholder="Search by Order ID or customer..."
+            placeholder="Search Order ID, customer, or tracking ID..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -133,91 +230,148 @@ export const AdminOrdersPage = () => {
                   <th>Order ID</th>
                   <th>Date</th>
                   <th>Customer</th>
-                  <th>Items</th>
                   <th>Total</th>
                   <th>Payment</th>
                   <th>Order Status</th>
+                  <th>Delivery Tracking</th>
                   <th className="text-end">Details</th>
                 </tr>
               </thead>
               <tbody className="small">
-                {filtered.map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="fw-bold text-primary">{ord.id}</td>
-                    <td className="text-muted">{formatDate(ord.date)}</td>
-                    <td>
-                      <div className="fw-bold text-dark">{ord.customer?.name}</div>
-                      <div className="text-muted" style={{ fontSize: '0.75rem' }}>{ord.customer?.email}</div>
-                    </td>
-                    <td>
-                      <span className="badge bg-light text-dark border">
-                        {ord.items?.length || 1} items
-                      </span>
-                    </td>
-                    <td className="fw-bolder">{formatCurrency(ord.total)}</td>
-                    <td>
-                      <span className={`badge ${
-                        (ord.paymentMethod || '').toLowerCase().includes('cash') || (ord.paymentMethod || '').toLowerCase().includes('cod')
-                          ? 'bg-success-subtle text-success border border-success'
-                          : 'bg-primary-subtle text-primary border border-primary'
-                      } rounded-pill px-2 py-1`}>
-                        {(ord.paymentMethod || '').toLowerCase().includes('cash') || (ord.paymentMethod || '').toLowerCase().includes('cod') ? 'COD' : 'Razorpay'}
-                      </span>
-                    </td>
-                    <td>
-                      {ord.orderStatus === 'Cancelled' ? (
-                        <span className="badge bg-danger-subtle text-danger border border-danger rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-1">
-                          <span className="rounded-circle bg-danger" style={{ width: '6px', height: '6px' }}></span>
-                          Cancelled
-                        </span>
-                      ) : (
-                        <select
-                          className={`form-select form-select-sm rounded-pill fw-bold ${
-                            ord.orderStatus === 'Delivered' ? 'border-success text-success' :
-                            ord.orderStatus === 'Shipped' ? 'border-info text-info' :
-                            ord.orderStatus === 'Processing' ? 'border-warning text-warning' : 'border-primary text-primary'
-                          }`}
-                          value={ord.orderStatus}
-                          onChange={(e) => handleStatusChange(ord.id || ord.orderNumber, e.target.value)}
-                          style={{ width: '150px' }}
+                {filtered.map((ord) => {
+                  const hasTracking = Boolean(ord.trackingNumber || ord.trackingUrl);
+                  return (
+                    <tr key={ord.id}>
+                      <td className="fw-bold text-primary">{ord.id}</td>
+                      <td className="text-muted">{formatDate(ord.date)}</td>
+                      <td>
+                        <div className="fw-bold text-dark">{ord.customer?.name}</div>
+                        <div className="text-muted" style={{ fontSize: '0.75rem' }}>{ord.customer?.email}</div>
+                      </td>
+                      <td className="fw-bolder">{formatCurrency(ord.total)}</td>
+                      <td>
+                        <span
+                          className={`badge ${
+                            (ord.paymentMethod || '').toLowerCase().includes('cash') ||
+                            (ord.paymentMethod || '').toLowerCase().includes('cod')
+                              ? 'bg-success-subtle text-success border border-success'
+                              : 'bg-primary-subtle text-primary border border-primary'
+                          } rounded-pill px-2 py-1`}
                         >
-                          <option value="Ordered">Ordered</option>
-                          <option value="Processing">Processing</option>
-                          <option value="Shipped">Shipped</option>
-                          <option value="Delivered">Delivered</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </select>
-                      )}
-                    </td>
-                    <td className="text-end">
-                      <button
-                        type="button"
-                        className="btn btn-outline-primary btn-sm rounded-circle p-2"
-                        onClick={() => handleViewOrder(ord)}
-                        title="View Full Order Breakdown"
-                      >
-                        <Eye size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                          {(ord.paymentMethod || '').toLowerCase().includes('cash') ||
+                          (ord.paymentMethod || '').toLowerCase().includes('cod')
+                            ? 'COD'
+                            : 'Razorpay'}
+                        </span>
+                      </td>
+                      <td>
+                        {ord.orderStatus === 'Cancelled' ? (
+                          <span className="badge bg-danger-subtle text-danger border border-danger rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-1">
+                            <span className="rounded-circle bg-danger" style={{ width: '6px', height: '6px' }}></span>
+                            Cancelled
+                          </span>
+                        ) : (
+                          <select
+                            className={`form-select form-select-sm rounded-pill fw-bold ${
+                              ord.orderStatus === 'Delivered'
+                                ? 'border-success text-success'
+                                : ord.orderStatus === 'Shipped'
+                                ? 'border-info text-info'
+                                : ord.orderStatus === 'Processing'
+                                ? 'border-warning text-warning'
+                                : 'border-primary text-primary'
+                            }`}
+                            value={ord.orderStatus}
+                            onChange={(e) => handleStatusChange(ord.id || ord.orderNumber, e.target.value)}
+                            style={{ width: '140px' }}
+                          >
+                            <option value="Ordered">Ordered</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Shipped">Shipped</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        )}
+                      </td>
+                      <td>
+                        {ord.orderStatus === 'Cancelled' ? (
+                          <span className="text-muted">N/A</span>
+                        ) : hasTracking ? (
+                          <div className="d-flex flex-column gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleViewOrder(ord)}
+                              className="btn btn-sm btn-outline-success rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 text-start"
+                              style={{ fontSize: '0.75rem' }}
+                              title="Edit Delivery Tracking"
+                            >
+                              <Truck size={12} />
+                              <span className="text-truncate" style={{ maxWidth: '125px' }}>
+                                {ord.trackingNumber || ord.carrier || 'Tracking Set'}
+                              </span>
+                            </button>
+                            {ord.trackingUrl && (
+                              <a
+                                href={normalizeUrl(ord.trackingUrl)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="small text-primary text-decoration-none d-inline-flex align-items-center gap-1 ps-1"
+                                style={{ fontSize: '0.72rem' }}
+                              >
+                                <span>Open Link</span>
+                                <ExternalLink size={11} />
+                              </a>
+                            )}
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleViewOrder(ord)}
+                            className="btn btn-sm btn-outline-primary rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1"
+                            style={{ fontSize: '0.75rem' }}
+                          >
+                            <Truck size={12} />
+                            <span>+ Add Tracking</span>
+                          </button>
+                        )}
+                      </td>
+                      <td className="text-end">
+                        <button
+                          type="button"
+                          className="btn btn-outline-primary btn-sm rounded-circle p-2"
+                          onClick={() => handleViewOrder(ord)}
+                          title="View Order & Delivery Tracking"
+                        >
+                          <Eye size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      {/* Order Detail Modal */}
+      {/* Order Detail & Delivery Tracking Modal */}
       {selectedOrder && (
         <>
           <div className="mobile-nav-overlay" onClick={() => setSelectedOrder(null)}></div>
-          <div className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border" style={{ width: '92%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', zIndex: 1100 }}>
+          <div
+            className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border"
+            style={{ width: '94%', maxWidth: '660px', maxHeight: '92vh', overflowY: 'auto', zIndex: 1100 }}
+          >
             <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
               <div>
                 <h5 className="fw-bold mb-0">Order: {selectedOrder.id}</h5>
                 <small className="text-muted">{formatDate(selectedOrder.date)}</small>
               </div>
-              <span className={`badge ${selectedOrder.orderStatus === 'Cancelled' ? 'bg-danger text-white' : 'bg-primary text-white'} rounded-pill px-3 py-2 fw-bold`}>
+              <span
+                className={`badge ${
+                  selectedOrder.orderStatus === 'Cancelled' ? 'bg-danger text-white' : 'bg-primary text-white'
+                } rounded-pill px-3 py-2 fw-bold`}
+              >
                 {selectedOrder.orderStatus}
               </span>
             </div>
@@ -243,17 +397,22 @@ export const AdminOrdersPage = () => {
                       selectedOrder.customer.address.city,
                       selectedOrder.customer.address.state
                         ? `${selectedOrder.customer.address.state} - ${selectedOrder.customer.address.pincode}`
-                        : selectedOrder.customer.address.pincode
-                    ].filter(Boolean).join(', ')
+                        : selectedOrder.customer.address.pincode,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')
                   : 'Not Provided'}
               </div>
               <div className="mt-1 d-flex align-items-center gap-2">
                 <strong>Payment Method:</strong>
-                <span className={`badge ${
-                  (selectedOrder.paymentMethod || '').toLowerCase().includes('cash') || (selectedOrder.paymentMethod || '').toLowerCase().includes('cod')
-                    ? 'bg-success-subtle text-success border border-success'
-                    : 'bg-primary-subtle text-primary border border-primary'
-                } rounded-pill px-2 py-1`}>
+                <span
+                  className={`badge ${
+                    (selectedOrder.paymentMethod || '').toLowerCase().includes('cash') ||
+                    (selectedOrder.paymentMethod || '').toLowerCase().includes('cod')
+                      ? 'bg-success-subtle text-success border border-success'
+                      : 'bg-primary-subtle text-primary border border-primary'
+                  } rounded-pill px-2 py-1`}
+                >
                   {selectedOrder.paymentMethod || 'Cash on Delivery (COD)'}
                 </span>
                 {selectedOrder.paymentStatus && (
@@ -262,8 +421,141 @@ export const AdminOrdersPage = () => {
                   </span>
                 )}
               </div>
-              <div><strong>Tracking Code:</strong> {selectedOrder.trackingNumber || 'TRK-IND-000001'}</div>
             </div>
+
+            {/* Admin -> Customer Delivery Tracking Configuration */}
+            {selectedOrder.orderStatus !== 'Cancelled' && (
+              <form onSubmit={handleSaveTracking} className="p-3 rounded-4 border bg-white mb-3 shadow-sm">
+                <div className="d-flex align-items-center justify-content-between pb-2 border-bottom mb-3">
+                  <div className="fw-bold small d-flex align-items-center gap-2 text-primary">
+                    <Truck size={17} />
+                    <span>Delivery Tracking (Visible to Customer)</span>
+                  </div>
+                  {(selectedOrder.trackingNumber || selectedOrder.trackingUrl) && (
+                    <span className="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                      Tracking Active
+                    </span>
+                  )}
+                </div>
+
+                {trackingFeedback && (
+                  <div
+                    className={`alert ${
+                      trackingFeedback.type === 'error' ? 'alert-danger' : 'alert-success'
+                    } py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2`}
+                  >
+                    {trackingFeedback.type === 'error' ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+                    <span>{trackingFeedback.text}</span>
+                  </div>
+                )}
+
+                <div className="row g-2 mb-2">
+                  <div className="col-md-4">
+                    <label className="form-label small fw-bold text-muted mb-1">Courier Partner</label>
+                    <select
+                      className="form-select form-select-sm rounded-pill"
+                      value={trackingForm.carrier}
+                      onChange={(e) => setTrackingForm({ ...trackingForm, carrier: e.target.value })}
+                    >
+                      {CARRIERS.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {trackingForm.carrier === 'Other' && (
+                    <div className="col-md-4">
+                      <label className="form-label small fw-bold text-muted mb-1">Custom Courier Name</label>
+                      <input
+                        type="text"
+                        className="form-control form-control-sm rounded-pill"
+                        placeholder="e.g. XpressBees"
+                        value={trackingForm.customCarrier}
+                        onChange={(e) => setTrackingForm({ ...trackingForm, customCarrier: e.target.value })}
+                      />
+                    </div>
+                  )}
+
+                  <div className={trackingForm.carrier === 'Other' ? 'col-md-4' : 'col-md-4'}>
+                    <label className="form-label small fw-bold text-muted mb-1">Tracking ID / AWB</label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm rounded-pill"
+                      placeholder="e.g. DLV98213477"
+                      value={trackingForm.trackingNumber}
+                      onChange={(e) => setTrackingForm({ ...trackingForm, trackingNumber: e.target.value })}
+                    />
+                  </div>
+
+                  <div className={trackingForm.carrier === 'Other' ? 'col-md-12' : 'col-md-4'}>
+                    <label className="form-label small fw-bold text-muted mb-1">Order Status</label>
+                    <select
+                      className="form-select form-select-sm rounded-pill"
+                      value={trackingForm.status}
+                      onChange={(e) => setTrackingForm({ ...trackingForm, status: e.target.value })}
+                    >
+                      <option value="PROCESSING">Processing</option>
+                      <option value="SHIPPED">Shipped</option>
+                      <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
+                      <option value="DELIVERED">Delivered</option>
+                    </select>
+                  </div>
+
+                  <div className="col-12">
+                    <label className="form-label small fw-bold text-muted mb-1">
+                      Tracking URL (Direct Link for Customer)
+                    </label>
+                    <div className="input-group input-group-sm">
+                      <span className="input-group-text bg-light rounded-start-pill border-end-0 text-muted">
+                        <Link2 size={14} />
+                      </span>
+                      <input
+                        type="text"
+                        className="form-control rounded-end-pill border-start-0"
+                        placeholder="https://www.delhivery.com/track/package/..."
+                        value={trackingForm.trackingUrl}
+                        onChange={(e) => setTrackingForm({ ...trackingForm, trackingUrl: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-12">
+                    <input
+                      type="text"
+                      className="form-control form-control-sm rounded-pill"
+                      placeholder="Optional note to customer (e.g. Dispatched from Bengaluru hub)"
+                      value={trackingForm.notes}
+                      onChange={(e) => setTrackingForm({ ...trackingForm, notes: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
+                  {trackingForm.trackingUrl.trim() ? (
+                    <a
+                      href={normalizeUrl(trackingForm.trackingUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="small text-primary text-decoration-none d-inline-flex align-items-center gap-1"
+                    >
+                      <span>Test Tracking Link</span>
+                      <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    <span className="small text-muted">Enter Tracking ID, Tracking URL, or both.</span>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={savingTracking}
+                    className="btn btn-tw-primary btn-sm rounded-pill px-3 d-inline-flex align-items-center gap-1"
+                  >
+                    <Send size={13} />
+                    <span>{savingTracking ? 'Saving...' : 'Save & Share with Customer'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {/* Items */}
             <h6 className="fw-bold small text-muted text-uppercase mb-2">Ordered Toys:</h6>
@@ -277,7 +569,9 @@ export const AdminOrdersPage = () => {
                         alt={item.name}
                         className="rounded object-fit-cover"
                         style={{ width: '36px', height: '36px' }}
-                        onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1'; }}
+                        onError={(e) => {
+                          e.target.src = 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1';
+                        }}
                       />
                       <div>
                         <div className="fw-semibold">{item.name}</div>
@@ -314,14 +608,17 @@ export const AdminOrdersPage = () => {
                   Cancel Order (Admin Override)
                 </button>
               )}
-              <button type="button" className="btn btn-tw-primary rounded-pill btn-sm px-4 ms-auto" onClick={() => setSelectedOrder(null)}>
+              <button
+                type="button"
+                className="btn btn-tw-primary rounded-pill btn-sm px-4 ms-auto"
+                onClick={() => setSelectedOrder(null)}
+              >
                 Close
               </button>
             </div>
           </div>
         </>
       )}
-
     </div>
   );
 };
