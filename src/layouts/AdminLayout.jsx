@@ -31,7 +31,7 @@ export const AdminLayout = () => {
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const handleResetData = async () => {
@@ -83,28 +83,29 @@ export const AdminLayout = () => {
 
       {/* Admin Sidebar */}
       <aside
-        className={`admin-sidebar bg-white border-end d-flex flex-column justify-content-between p-3 ${sidebarOpen ? 'show' : ''
+        className={`admin-sidebar bg-white border-end d-flex flex-column p-3 ${sidebarOpen ? 'show' : ''
           }`}
-        style={{ width: '270px', minWidth: '270px' }}
+        style={{ width: '264px', minWidth: '264px' }}
       >
-        <div>
-          {/* Logo & Close */}
-          <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
-            <Link to="/admin" className="d-inline-flex align-items-center text-decoration-none">
-              <img
-                src={logoImg}
-                alt="Logo"
-                style={{ height: '100px', width: 'auto', objectFit: 'contain' }}
-              />
-            </Link>
-            <button
-              type="button"
-              className="btn btn-light d-md-none p-1 rounded-circle"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <X size={20} />
-            </button>
-          </div>
+        {/* Logo & Close */}
+        <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3 flex-shrink-0">
+          <Link to="/admin" className="d-inline-flex align-items-center text-decoration-none">
+            <img
+              src={logoImg}
+              alt="Logo"
+              style={{ height: '66px', width: 'auto', objectFit: 'contain' }}
+            />
+          </Link>
+          <button
+            type="button"
+            className="btn btn-light d-md-none p-1 rounded-circle"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <div className="admin-sidebar-scroll">
 
           {/* Admin Navigation Menu */}
           <div className="text-muted small fw-bold px-2 mb-2 text-uppercase" style={{ fontSize: '0.75rem' }}>
@@ -236,7 +237,7 @@ export const AdminLayout = () => {
         </div>
 
         {/* Sidebar Footer */}
-        <div className="pt-3 border-top">
+        <div className="pt-3 border-top flex-shrink-0">
           <div className="d-grid gap-2">
             <Link
               to="/"
@@ -258,20 +259,20 @@ export const AdminLayout = () => {
 
             <button
               type="button"
-              className="btn btn-link text-danger btn-sm fw-semibold text-decoration-none d-flex align-items-center justify-content-center gap-1 mt-1"
+              className="btn btn-outline-danger btn-sm rounded-pill fw-semibold d-flex align-items-center justify-content-center gap-2 py-2"
               onClick={handleLogout}
             >
               <LogOut size={14} />
-              <span>Exit Admin</span>
+              <span>Logout</span>
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Admin Area */}
-      <div className="flex-grow-1 d-flex flex-column min-vh-100 overflow-hidden admin-main-canvas">
+      <div className="flex-grow-1 d-flex flex-column min-vh-100 admin-main-canvas" style={{ minWidth: 0 }}>
         {/* Top Navbar */}
-        <header className="admin-topbar px-3 px-md-4 py-3 d-flex align-items-center justify-content-between">
+        <header className="admin-topbar px-3 px-md-4 py-3 d-flex align-items-center justify-content-between gap-2">
           <div className="d-flex align-items-center gap-3">
             <button
               type="button"
@@ -288,13 +289,13 @@ export const AdminLayout = () => {
             </div>
           </div>
 
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2 gap-sm-3">
             <div className="text-end d-none d-sm-block">
               <div className="fw-bold small text-dark">{user?.name || 'Administrator'}</div>
               <div className="text-muted" style={{ fontSize: '0.73rem' }}>{user?.email || 'Operations Admin'}</div>
             </div>
             <div
-              className="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm position-relative"
+              className="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm position-relative flex-shrink-0"
               style={{ width: '40px', height: '40px', background: 'linear-gradient(135deg, #2563eb, #4f46e5)' }}
             >
               {user?.name ? user.name.charAt(0).toUpperCase() : 'A'}
@@ -303,11 +304,20 @@ export const AdminLayout = () => {
                 style={{ width: '11px', height: '11px', backgroundColor: '#10b981' }}
               />
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-1"
+              title="Logout from Admin Console"
+            >
+              <LogOut size={15} />
+              <span className="d-none d-sm-inline">Logout</span>
+            </button>
           </div>
         </header>
 
         {/* Admin Content Outlet */}
-        <main className="p-3 p-md-4 flex-grow-1 overflow-auto">
+        <main className="p-3 p-md-4 flex-grow-1">
           <Outlet />
         </main>
       </div>

@@ -264,7 +264,11 @@ export const authService = {
     try {
       const current = this.getCurrentUser();
       if (current?.refreshToken) {
-        await apiClient.post('/auth/logout', { refreshToken: current.refreshToken });
+        await apiClient.post(
+          '/auth/logout',
+          { refreshToken: current.refreshToken },
+          { timeout: 3000 }
+        );
       }
     } catch (e) {
       console.warn('Backend logout warning:', e);

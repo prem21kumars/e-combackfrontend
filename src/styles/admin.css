@@ -45,6 +45,24 @@ aside.admin-sidebar {
   box-shadow: 4px 0 24px rgba(15, 23, 42, 0.03);
 }
 
+@media (min-width: 769px) {
+  aside.admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+  }
+}
+
+.admin-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
+}
+
 aside.admin-sidebar .nav-link {
   color: #475569 !important;
   font-size: 0.885rem;
