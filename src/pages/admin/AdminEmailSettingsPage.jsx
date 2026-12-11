@@ -21,6 +21,7 @@ export const AdminEmailSettingsPage = () => {
   const [sendingDigest, setSendingDigest] = useState(false);
   const [testRecipient, setTestRecipient] = useState('');
   const [feedback, setFeedback] = useState(null);
+  const [testFeedback, setTestFeedback] = useState(null);
 
   useEffect(() => {
     emailAlertService.getSettings()
@@ -93,12 +94,17 @@ export const AdminEmailSettingsPage = () => {
 
   const handleSendTest = async () => {
     setFeedback(null);
+    setTestFeedback(null);
     setTesting(true);
     try {
       const res = await emailAlertService.sendTestEmail(testRecipient.trim() || null);
-      showNotice('success', res?.message || 'Test email sent! Check your inbox.');
+      const msg = res?.message || 'Test email sent! Check your inbox.';
+      showNotice('success', msg);
+      setTestFeedback({ type: 'success', text: msg });
     } catch (err) {
-      showNotice('error', err.response?.data?.message || err.message || 'Failed to send test email.');
+      const msg = err.response?.data?.message || err.message || 'Failed to send test email.';
+      showNotice('error', msg);
+      setTestFeedback({ type: 'error', text: msg });
     } finally {
       setTesting(false);
     }
@@ -353,6 +359,13 @@ export const AdminEmailSettingsPage = () => {
             >
               {testing ? 'Sending Test Email...' : 'Send Test Email'}
             </button>
+            {testFeedback && (
+              <div
+                className={`alert ${testFeedback.type === 'error' ? 'alert-danger' : 'alert-success'} py-2 px-3 small rounded-3 mt-3 mb-0`}
+              >
+                {testFeedback.text}
+              </div>
+            )}
           </div>
 
           <div className="bg-light rounded-4 border p-4">
@@ -362,9 +375,15 @@ export const AdminEmailSettingsPage = () => {
             </h6>
             <ol className="small text-muted ps-3 mb-0 d-flex flex-column gap-2">
               <li>Enable <strong>2-Step Verification</strong> in your Google Account security settings.</li>
-              <li>Go to <strong>Google Account &rarr; Security &rarr; App passwords</strong>.</li>
+              <li>
+                Open{' '}
+                <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">
+                  Google App Passwords
+                </a>
+                .
+              </li>
               <li>Create an App Password named <code>OO Toys</code> and copy the 16-character code.</li>
-              <li>Click <strong>Gmail Preset</strong> (`smtp.gmail.com`, port `587`), enter your Gmail address, and paste the 16-character App Password.</li>
+              <li>Click <strong>Gmail Preset</strong> (<code>smtp.gmail.com</code>, port <code>587</code>), enter your Gmail address, and paste the 16-character App Password (spaces are handled automatically).</li>
               <li>Click <strong>Save Email Configuration</strong> and run <strong>Send Test Email</strong>.</li>
             </ol>
           </div>
