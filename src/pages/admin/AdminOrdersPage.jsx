@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShoppingBag,
   Search,
@@ -8,10 +8,15 @@ import {
   AlertCircle,
   ExternalLink,
   Link2,
-  Send
+  Send,
+  Download,
+  RotateCcw,
+  X,
+  Calendar
 } from 'lucide-react';
 import { orderService } from '../../services/orderService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { DATE_PRESETS, matchesDatePreset, exportToCsv } from '../../utils/reportExport';
 
 const CARRIERS = ['Delhivery', 'BlueDart', 'DTDC', 'India Post', 'Ekart', 'Ecom Express', 'FedEx', 'DHL', 'Other'];
 
@@ -26,6 +31,10 @@ export const AdminOrdersPage = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [paymentFilter, setPaymentFilter] = useState('all');
+  const [datePreset, setDatePreset] = useState('all');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   // Delivery tracking editor state inside modal
@@ -43,7 +52,7 @@ export const AdminOrdersPage = () => {
   const loadOrders = async () => {
     setLoading(true);
     try {
-      const data = await orderService.getAdminOrders();
+      const data = await orderService.getAdminOrders({ size: 200 });
       setOrders(data);
     } catch (err) {
       console.error(err);
@@ -154,58 +163,187 @@ export const AdminOrdersPage = () => {
     }
   };
 
-  const filtered = orders.filter((o) => {
-    const matchesSearch =
-      o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.customer?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.customer?.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (o.trackingNumber || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || o.orderStatus === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (!matchesDatePreset(o.createdAt || o.date, datePreset, customFrom, customTo)) return false;
+      if (statusFilter !== 'all' && o.orderStatus !== statusFilter) return false;
+      if (paymentFilter !== 'all') {
+        const isCod =
+          (o.paymentMethod || '').toLowerCase().includes('cash') ||
+          (o.paymentMethod || '').toLowerCase().includes('cod');
+        if (paymentFilter === 'COD' && !isCod) return false;
+        if (paymentFilter === 'Razorpay' && isCod) return false;
+      }
+      if (term) {
+        const hay = [
+          o.id,
+          o.customer?.name,
+          o.customer?.email,
+          o.customer?.phone,
+          o.trackingNumber,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [orders, searchTerm, statusFilter, paymentFilter, datePreset, customFrom, customTo]);
+
+  const hasFilters =
+    searchTerm.trim() !== '' ||
+    statusFilter !== 'all' ||
+    paymentFilter !== 'all' ||
+    datePreset !== 'all';
+
+  const resetOrderFilters = () => {
+    setSearchTerm('');
+    setStatusFilter('all');
+    setPaymentFilter('all');
+    setDatePreset('all');
+    setCustomFrom('');
+    setCustomTo('');
+  };
+
+  const handleExportOrdersCsv = () => {
+    const headers = ['Order ID', 'Date', 'Customer Name', 'Email', 'Phone', 'Total', 'Payment Method', 'Order Status', 'Tracking ID'];
+    const rows = filtered.map((o) => [
+      o.id,
+      formatDate(o.createdAt || o.date),
+      o.customer?.name || '',
+      o.customer?.email || '',
+      o.customer?.phone || '',
+      o.total ?? 0,
+      o.paymentMethod || '',
+      o.orderStatus || '',
+      o.trackingNumber || '',
+    ]);
+    exportToCsv(`ootoys-orders-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  };
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="d-flex flex-column gap-4 pb-4">
       {/* Top Header */}
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
           <h1 className="h4 fw-bolder mb-1">Customer Orders Management</h1>
           <p className="text-muted small mb-0">
-            Review pending orders, advance fulfillment stages, and assign delivery Tracking ID &amp; Tracking URL for customers.
+            Review pending orders, filter by Today or custom dates, update fulfillment stages, and export order logs.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={handleExportOrdersCsv}
+          className="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+        >
+          <Download size={15} />
+          <span>Export CSV ({filtered.length})</span>
+        </button>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column flex-md-row gap-3 justify-content-between">
-        <div className="input-group" style={{ maxWidth: '380px' }}>
-          <span className="input-group-text bg-light border-end-0 rounded-start-pill">
-            <Search size={16} className="text-muted" />
-          </span>
-          <input
-            type="text"
-            className="form-control form-control-sm rounded-end-pill border-start-0"
-            placeholder="Search Order ID, customer, or tracking ID..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {/* Date Presets, Search, Status & Payment Filters */}
+      <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column gap-3">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <Calendar size={15} className="text-primary" />
+            <div className="admin-segment flex-wrap" role="group" aria-label="Order date filter">
+              {DATE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setDatePreset(preset.id)}
+                  className={`admin-segment-btn ${datePreset === preset.id ? 'active' : ''}`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetOrderFilters}
+              className="btn btn-light btn-sm border rounded-pill px-3 fw-semibold text-danger d-inline-flex align-items-center gap-1"
+            >
+              <RotateCcw size={13} />
+              <span>Reset All</span>
+            </button>
+          )}
         </div>
 
-        <div className="d-flex align-items-center gap-2">
-          <span className="small text-muted text-nowrap">Filter Status:</span>
-          <select
-            className="form-select form-select-sm rounded-pill"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ width: '180px' }}
-          >
-            <option value="all">All Statuses</option>
-            <option value="Ordered">Ordered</option>
-            <option value="Processing">Processing</option>
-            <option value="Shipped">Shipped</option>
-            <option value="Delivered">Delivered</option>
-            <option value="Cancelled">Cancelled</option>
-          </select>
+        <div className="d-flex flex-column flex-lg-row gap-2 justify-content-between align-items-lg-center">
+          <div className="admin-search-box flex-grow-1" style={{ maxWidth: '380px' }}>
+            <Search size={16} className="admin-search-icon" />
+            <input
+              type="text"
+              className="form-control admin-search-input"
+              placeholder="Search Order ID, customer, phone, or tracking ID..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="btn btn-link p-0 position-absolute end-0 me-3 text-muted"
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {datePreset === 'custom' && (
+              <>
+                <input
+                  type="date"
+                  className="form-control form-control-sm rounded-pill"
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  style={{ width: '145px' }}
+                  aria-label="From date"
+                />
+                <input
+                  type="date"
+                  className="form-control form-control-sm rounded-pill"
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  style={{ width: '145px' }}
+                  aria-label="To date"
+                />
+              </>
+            )}
+
+            <select
+              className="form-select form-select-sm rounded-pill"
+              value={paymentFilter}
+              onChange={(e) => setPaymentFilter(e.target.value)}
+              style={{ width: '155px' }}
+              aria-label="Filter payment method"
+            >
+              <option value="all">All Payments</option>
+              <option value="Razorpay">Razorpay / UPI</option>
+              <option value="COD">Cash on Delivery</option>
+            </select>
+
+            <select
+              className="form-select form-select-sm rounded-pill"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{ width: '165px' }}
+              aria-label="Filter order status"
+            >
+              <option value="all">All Statuses</option>
+              <option value="Ordered">Ordered</option>
+              <option value="Processing">Processing</option>
+              <option value="Shipped">Shipped</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+          </div>
         </div>
       </div>
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Ticket,
   Plus,
@@ -11,10 +11,15 @@ import {
   Power,
   AlertCircle,
   CheckCircle2,
-  Clock
+  Clock,
+  Search,
+  X,
+  Download,
+  RotateCcw
 } from 'lucide-react';
 import { couponService } from '../../services/couponService';
 import { formatCurrency } from '../../utils/formatters';
+import { DATE_PRESETS, matchesDatePreset, exportToCsv } from '../../utils/reportExport';
 
 const toLocalDatetimeInput = (dateObj) => {
   const pad = (n) => String(n).padStart(2, '0');
@@ -58,6 +63,12 @@ export const AdminCouponsPage = () => {
   const [formError, setFormError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [copiedCode, setCopiedCode] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [datePreset, setDatePreset] = useState('all');
+  const [customFrom, setCustomFrom] = useState('');
+  const [customTo, setCustomTo] = useState('');
 
   const loadCoupons = async () => {
     setLoading(true);
@@ -242,8 +253,42 @@ export const AdminCouponsPage = () => {
     });
   };
 
+  const filteredCoupons = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return coupons.filter((c) => {
+      const statusLabel = getCouponStatusBadge(c).label;
+      if (statusFilter !== 'All' && statusLabel !== statusFilter) return false;
+      if (typeFilter !== 'all' && c.discountType !== typeFilter) return false;
+      if (datePreset !== 'all') {
+        const refTs = c.createdAt || c.startDate;
+        if (!matchesDatePreset(refTs, datePreset, customFrom, customTo)) return false;
+      }
+      if (term && !(c.code || '').toLowerCase().includes(term)) return false;
+      return true;
+    });
+  }, [coupons, searchTerm, statusFilter, typeFilter, datePreset, customFrom, customTo]);
+
+  const handleExportCouponsCsv = () => {
+    const headers = ['Coupon Code', 'Type', 'Value', 'Min Order', 'Max Cap', 'Usage', 'Valid From', 'Valid Until', 'Status'];
+    const rows = filteredCoupons.map((c) => [
+      c.code,
+      c.discountType,
+      c.discountValue,
+      c.minOrderAmount ?? 0,
+      c.maxDiscountAmount ?? 'No Cap',
+      `${c.timesUsed || 0} / ${c.usageLimit ?? 'Unlimited'}`,
+      c.startDate || '',
+      c.endDate || '',
+      getCouponStatusBadge(c).label,
+    ]);
+    exportToCsv(`ootoys-coupons-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  };
+
+  const hasCouponFilters =
+    searchTerm.trim() !== '' || statusFilter !== 'All' || typeFilter !== 'all' || datePreset !== 'all';
+
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="d-flex flex-column gap-4 pb-4">
       {/* Header */}
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
@@ -252,17 +297,133 @@ export const AdminCouponsPage = () => {
             <span>Coupon Code Generator &amp; Management</span>
           </h1>
           <p className="text-muted small mb-0">
-            Generate promo codes, configure percentage or flat discounts, and set active validity periods.
+            Generate promo codes, configure percentage or flat discounts, filter by Today or status, and export coupons.
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2"
-          onClick={openCreateModal}
-        >
-          <Plus size={18} />
-          <span>Generate Coupon</span>
-        </button>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+            onClick={handleExportCouponsCsv}
+          >
+            <Download size={15} />
+            <span>Export CSV ({filteredCoupons.length})</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2"
+            onClick={openCreateModal}
+          >
+            <Plus size={18} />
+            <span>Generate Coupon</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filters Toolbar */}
+      <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column gap-3">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <Calendar size={15} className="text-primary" />
+            <div className="admin-segment flex-wrap" role="group" aria-label="Coupon date filter">
+              {DATE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setDatePreset(preset.id)}
+                  className={`admin-segment-btn ${datePreset === preset.id ? 'active' : ''}`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {hasCouponFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('All');
+                setTypeFilter('all');
+                setDatePreset('all');
+                setCustomFrom('');
+                setCustomTo('');
+              }}
+              className="btn btn-light btn-sm border rounded-pill px-3 fw-semibold text-danger d-inline-flex align-items-center gap-1"
+            >
+              <RotateCcw size={13} />
+              <span>Reset All</span>
+            </button>
+          )}
+        </div>
+
+        <div className="d-flex flex-column flex-lg-row gap-2 justify-content-between align-items-lg-center">
+          <div className="admin-search-box flex-grow-1" style={{ maxWidth: '340px' }}>
+            <Search size={16} className="admin-search-icon" />
+            <input
+              type="text"
+              className="form-control admin-search-input"
+              placeholder="Search coupon code..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="btn btn-link p-0 position-absolute end-0 me-3 text-muted"
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            {datePreset === 'custom' && (
+              <>
+                <input
+                  type="date"
+                  className="form-control form-control-sm rounded-pill"
+                  value={customFrom}
+                  onChange={(e) => setCustomFrom(e.target.value)}
+                  style={{ width: '140px' }}
+                />
+                <input
+                  type="date"
+                  className="form-control form-control-sm rounded-pill"
+                  value={customTo}
+                  onChange={(e) => setCustomTo(e.target.value)}
+                  style={{ width: '140px' }}
+                />
+              </>
+            )}
+
+            <select
+              className="form-select form-select-sm rounded-pill"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+              style={{ width: '155px' }}
+            >
+              <option value="all">All Types</option>
+              <option value="PERCENTAGE">Percentage (%)</option>
+              <option value="FLAT_AMOUNT">Flat Amount (₹)</option>
+            </select>
+
+            <div className="admin-segment" role="group" aria-label="Filter coupons by status">
+              {['All', 'Active', 'Scheduled', 'Paused', 'Expired'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`admin-segment-btn ${statusFilter === st ? 'active' : ''}`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {feedback && (
@@ -304,7 +465,13 @@ export const AdminCouponsPage = () => {
                 </tr>
               </thead>
               <tbody className="small">
-                {coupons.map((c) => {
+                {filteredCoupons.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="text-center py-4 text-muted">
+                      No coupons matched your active filters.
+                    </td>
+                  </tr>
+                ) : filteredCoupons.map((c) => {
                   const statusInfo = getCouponStatusBadge(c);
                   return (
                     <tr key={c.id}>

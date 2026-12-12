@@ -566,3 +566,30 @@ aside.admin-sidebar .nav-link.bg-primary {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Print / PDF Report Styling */
+@media print {
+  aside.admin-sidebar,
+  header.admin-topbar,
+  .admin-no-print {
+    display: none !important;
+  }
+
+  .admin-main-canvas {
+    background: #ffffff !important;
+  }
+
+  .admin-hero-banner {
+    background: #0f172a !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .admin-card,
+  .admin-kpi-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    break-inside: avoid;
+  }
+}

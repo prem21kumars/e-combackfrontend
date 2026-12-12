@@ -14,10 +14,12 @@ import {
   Tag,
   Star,
   Layers,
+  Download,
 } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
 import { formatCurrency, calculateDiscountedPrice } from '../../utils/formatters';
+import { exportToCsv } from '../../utils/reportExport';
 
 export const AdminProductsPage = () => {
   const [products, setProducts] = useState([]);
@@ -27,6 +29,8 @@ export const AdminProductsPage = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [ageFilter, setAgeFilter] = useState('all');
+  const [tagFilter, setTagFilter] = useState('all');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -112,15 +116,32 @@ export const AdminProductsPage = () => {
         categoryFilter === 'all' ||
         (p.category || '').toLowerCase() === categoryFilter.toLowerCase();
 
+      const matchesAge = ageFilter === 'all' || p.ageGroup === ageFilter;
+
+      let matchesTag = true;
+      if (tagFilter === 'Featured') matchesTag = Boolean(p.isFeatured);
+      else if (tagFilter === 'New') matchesTag = Boolean(p.isNewArrival);
+      else if (tagFilter === 'Special') matchesTag = Boolean(p.isSpecialOffer);
+
       const threshold = Number(p.lowStockThreshold ?? 5);
       let matchesStatus = true;
       if (statusFilter === 'In Stock') matchesStatus = Number(p.stock) > threshold;
-      else if (statusFilter === 'Low Stock') matchesStatus = Number(p.stock) <= threshold;
+      else if (statusFilter === 'Low Stock') matchesStatus = Number(p.stock) > 0 && Number(p.stock) <= threshold;
+      else if (statusFilter === 'Out of Stock') matchesStatus = Number(p.stock) === 0;
       else if (statusFilter === 'On Sale') matchesStatus = Number(p.discountPercentage || 0) > 0;
 
-      return matchesSearch && matchesCat && matchesStatus;
+      return matchesSearch && matchesCat && matchesAge && matchesTag && matchesStatus;
     });
-  }, [products, searchTerm, categoryFilter, statusFilter]);
+  }, [products, searchTerm, categoryFilter, ageFilter, tagFilter, statusFilter]);
+
+  const handleExportProductsCsv = () => {
+    const headers = ['SKU', 'Product Name', 'Category', 'Age Group', 'MRP', 'Discount %', 'Selling Price', 'Stock', 'Rating'];
+    const rows = filtered.map((p) => {
+      const sell = Number(p.discountPercentage || 0) > 0 ? calculateDiscountedPrice(p.price, p.discountPercentage) : p.price;
+      return [p.sku, p.name, p.category, p.ageGroup, p.price, p.discountPercentage || 0, sell, p.stock, p.rating];
+    });
+    exportToCsv(`ootoys-products-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  };
 
   return (
     <div className="d-flex flex-column gap-4 pb-4">
@@ -156,6 +177,14 @@ export const AdminProductsPage = () => {
             >
               <RefreshCw size={15} className={refreshing ? 'admin-spin' : ''} />
               <span>{refreshing ? 'Syncing' : 'Refresh'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportProductsCsv}
+              className="btn btn-sm admin-glass-btn rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+            >
+              <Download size={15} />
+              <span>Export CSV</span>
             </button>
             <Link
               to="/admin/products/new"
@@ -260,7 +289,7 @@ export const AdminProductsPage = () => {
 
           <div className="d-flex flex-wrap align-items-center gap-2 justify-content-between justify-content-xl-end">
             <div className="admin-segment" role="group" aria-label="Filter stock status">
-              {['All', 'In Stock', 'Low Stock', 'On Sale'].map((tab) => (
+              {['All', 'In Stock', 'Low Stock', 'Out of Stock', 'On Sale'].map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -274,9 +303,36 @@ export const AdminProductsPage = () => {
 
             <select
               className="form-select form-select-sm rounded-pill border"
+              value={ageFilter}
+              onChange={(e) => setAgeFilter(e.target.value)}
+              style={{ width: '130px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
+              aria-label="Filter by age group"
+            >
+              <option value="all">All Ages</option>
+              <option value="0-2">0-2 Years</option>
+              <option value="3-5">3-5 Years</option>
+              <option value="6-8">6-8 Years</option>
+              <option value="9+">9+ Years</option>
+            </select>
+
+            <select
+              className="form-select form-select-sm rounded-pill border"
+              value={tagFilter}
+              onChange={(e) => setTagFilter(e.target.value)}
+              style={{ width: '140px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
+              aria-label="Filter by badge tag"
+            >
+              <option value="all">All Badges</option>
+              <option value="Featured">Featured</option>
+              <option value="New">New Arrival</option>
+              <option value="Special">Special Offer</option>
+            </select>
+
+            <select
+              className="form-select form-select-sm rounded-pill border"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              style={{ width: '195px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
+              style={{ width: '180px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
               aria-label="Filter by category"
             >
               <option value="all">All Categories</option>
@@ -299,12 +355,14 @@ export const AdminProductsPage = () => {
               {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
             </span>
           </div>
-          {(searchTerm || categoryFilter !== 'all' || statusFilter !== 'All') && (
+          {(searchTerm || categoryFilter !== 'all' || ageFilter !== 'all' || tagFilter !== 'all' || statusFilter !== 'All') && (
             <button
               type="button"
               onClick={() => {
                 setSearchTerm('');
                 setCategoryFilter('all');
+                setAgeFilter('all');
+                setTagFilter('all');
                 setStatusFilter('All');
               }}
               className="btn btn-light btn-sm border rounded-pill px-3 fw-semibold"

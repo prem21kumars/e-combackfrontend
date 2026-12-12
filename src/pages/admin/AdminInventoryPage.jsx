@@ -13,18 +13,23 @@ import {
   PackageCheck,
   X,
   PackageX,
+  Download,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { inventoryService } from '../../services/inventoryService';
 import { emailAlertService } from '../../services/emailAlertService';
+import { CATEGORIES } from '../../data/categories';
 import { formatCurrency } from '../../utils/formatters';
+import { exportToCsv } from '../../utils/reportExport';
 
 export const AdminInventoryPage = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('All');
   const [feedback, setFeedback] = useState(null);
   const [thresholdDrafts, setThresholdDrafts] = useState({});
@@ -33,8 +38,12 @@ export const AdminInventoryPage = () => {
   const [sendingDigest, setSendingDigest] = useState(false);
 
   const fetchInventory = useCallback(async () => {
-    const data = await productService.getProducts();
+    const [data, cats] = await Promise.all([
+      productService.getProducts(),
+      productService.getAdminCategories().catch(() => CATEGORIES),
+    ]);
     setProducts(data);
+    if (Array.isArray(cats) && cats.length > 0) setCategories(cats);
     const drafts = {};
     data.forEach((p) => {
       drafts[p.id] = p.lowStockThreshold ?? 5;
@@ -178,15 +187,29 @@ export const AdminInventoryPage = () => {
         (p.sku || '').toLowerCase().includes(term) ||
         (p.category || '').toLowerCase().includes(term);
 
+      const matchesCat =
+        categoryFilter === 'all' ||
+        (p.category || '').toLowerCase() === categoryFilter.toLowerCase();
+
       const threshold = Number(p.lowStockThreshold ?? 5);
       let matchesStatus = true;
       if (statusFilter === 'In Stock') matchesStatus = p.stock > threshold;
       else if (statusFilter === 'Low Stock') matchesStatus = p.stock > 0 && p.stock <= threshold;
       else if (statusFilter === 'Out of Stock') matchesStatus = p.stock === 0;
 
-      return matchesSearch && matchesStatus;
+      return matchesSearch && matchesCat && matchesStatus;
     });
-  }, [products, searchTerm, statusFilter]);
+  }, [products, searchTerm, categoryFilter, statusFilter]);
+
+  const handleExportInventoryCsv = () => {
+    const headers = ['SKU', 'Product Name', 'Category', 'Price', 'Current Stock', 'Low Stock Alert', 'Status'];
+    const rows = filtered.map((p) => {
+      const thr = Number(p.lowStockThreshold ?? 5);
+      const st = p.stock === 0 ? 'Out of Stock' : p.stock <= thr ? 'Low Stock' : 'In Stock';
+      return [p.sku, p.name, p.category, p.price, p.stock, thr, st];
+    });
+    exportToCsv(`ootoys-inventory-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  };
 
   return (
     <div className="d-flex flex-column gap-4 pb-4">
@@ -222,6 +245,14 @@ export const AdminInventoryPage = () => {
             >
               <RefreshCw size={15} className={refreshing ? 'admin-spin' : ''} />
               <span>{refreshing ? 'Syncing' : 'Refresh'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportInventoryCsv}
+              className="btn btn-sm admin-glass-btn rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
             </button>
             <button
               type="button"
@@ -335,7 +366,7 @@ export const AdminInventoryPage = () => {
             )}
           </div>
 
-          <div className="d-flex flex-wrap align-items-center gap-3 justify-content-between justify-content-xl-end">
+          <div className="d-flex flex-wrap align-items-center gap-2 justify-content-between justify-content-xl-end">
             <div className="admin-segment" role="group" aria-label="Filter inventory status">
               {['All', 'In Stock', 'Low Stock', 'Out of Stock'].map((tab) => (
                 <button
@@ -348,6 +379,21 @@ export const AdminInventoryPage = () => {
                 </button>
               ))}
             </div>
+
+            <select
+              className="form-select form-select-sm rounded-pill border"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              style={{ width: '185px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
+              aria-label="Filter inventory by category"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id || cat.backendId || cat.name} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
 
             <div className="text-muted small d-flex align-items-center gap-1">
               <Settings size={14} className="text-primary flex-shrink-0" />
@@ -368,11 +414,12 @@ export const AdminInventoryPage = () => {
               {filtered.length} {filtered.length === 1 ? 'SKU' : 'SKUs'}
             </span>
           </div>
-          {(searchTerm || statusFilter !== 'All') && (
+          {(searchTerm || categoryFilter !== 'all' || statusFilter !== 'All') && (
             <button
               type="button"
               onClick={() => {
                 setSearchTerm('');
+                setCategoryFilter('all');
                 setStatusFilter('All');
               }}
               className="btn btn-light btn-sm border rounded-pill px-3 fw-semibold"

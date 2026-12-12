@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { FolderTree, Plus, CheckCircle2, AlertCircle, Power, PowerOff } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { FolderTree, Plus, CheckCircle2, AlertCircle, Power, PowerOff, Search, X, Download } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
 import ImageUploadField from '../../components/common/ImageUploadField';
+import { exportToCsv } from '../../utils/reportExport';
 
 export const AdminCategoriesPage = () => {
   const [categories, setCategories] = useState(CATEGORIES.map((c) => ({ ...c, active: true })));
@@ -12,6 +13,8 @@ export const AdminCategoriesPage = () => {
   const [feedback, setFeedback] = useState(null);
   const [savingCat, setSavingCat] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [newCat, setNewCat] = useState({
     name: '',
     description: '',
@@ -95,8 +98,34 @@ export const AdminCategoriesPage = () => {
     }
   };
 
+  const filteredCategories = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return categories.filter((c) => {
+      const isActive = c.active !== false;
+      if (statusFilter === 'Active' && !isActive) return false;
+      if (statusFilter === 'Out of Stock' && isActive) return false;
+      if (term) {
+        const hay = `${c.name || ''} ${c.slug || ''} ${c.description || ''}`.toLowerCase();
+        if (!hay.includes(term)) return false;
+      }
+      return true;
+    });
+  }, [categories, searchTerm, statusFilter]);
+
+  const handleExportCategoriesCsv = () => {
+    const headers = ['Category Name', 'Slug', 'Status', 'Products Count', 'Description'];
+    const rows = filteredCategories.map((c) => [
+      c.name,
+      c.slug,
+      c.active !== false ? 'Active' : 'Out of Stock',
+      getProductCount(c.name),
+      c.description || '',
+    ]);
+    exportToCsv(`ootoys-categories-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  };
+
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className="d-flex flex-column gap-4 pb-4">
       {/* Top Header */}
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
         <div>
@@ -105,14 +134,61 @@ export const AdminCategoriesPage = () => {
             Organize toys into parent-friendly collections and switch categories Active or Inactive (Out of Stock).
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2"
-          onClick={() => setShowAddModal(true)}
-        >
-          <Plus size={18} />
-          <span>Add Category</span>
-        </button>
+        <div className="d-flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold d-inline-flex align-items-center gap-2"
+            onClick={handleExportCategoriesCsv}
+          >
+            <Download size={15} />
+            <span>Export CSV ({filteredCategories.length})</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2"
+            onClick={() => setShowAddModal(true)}
+          >
+            <Plus size={18} />
+            <span>Add Category</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Category Filter Toolbar */}
+      <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+        <div className="admin-search-box flex-grow-1" style={{ maxWidth: '360px' }}>
+          <Search size={16} className="admin-search-icon" />
+          <input
+            type="text"
+            className="form-control admin-search-input"
+            placeholder="Search category by name or slug..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="btn btn-link p-0 position-absolute end-0 me-3 text-muted"
+              aria-label="Clear search"
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+
+        <div className="admin-segment" role="group" aria-label="Filter categories by status">
+          {['All', 'Active', 'Out of Stock'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setStatusFilter(tab)}
+              className={`admin-segment-btn ${statusFilter === tab ? 'active' : ''}`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
       </div>
 
       {feedback && (
@@ -126,7 +202,7 @@ export const AdminCategoriesPage = () => {
 
       {/* Categories Grid */}
       <div className="row g-4">
-        {categories.map((cat) => {
+        {filteredCategories.map((cat) => {
           const isActive = cat.active !== false;
           const rowKey = cat.backendId || cat.id;
           const isToggling = togglingId === rowKey;
