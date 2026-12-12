@@ -1,197 +1,464 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  SlidersHorizontal, 
-  Package, 
-  Check, 
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  Package,
   X,
-  ExternalLink
+  ExternalLink,
+  RefreshCw,
+  CheckCircle2,
+  AlertTriangle,
+  Tag,
+  Star,
+  Layers,
 } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, calculateDiscountedPrice } from '../../utils/formatters';
 
 export const AdminProductsPage = () => {
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('All');
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const loadProducts = async () => {
-    setLoading(true);
+  const fetchCatalog = useCallback(async () => {
+    const [prodsRes, catsRes] = await Promise.allSettled([
+      productService.getProducts(),
+      productService.getAdminCategories(),
+    ]);
+    if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)) {
+      setProducts(prodsRes.value);
+    }
+    if (catsRes.status === 'fulfilled' && Array.isArray(catsRes.value) && catsRes.value.length > 0) {
+      setCategories(catsRes.value);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        await fetchCatalog();
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchCatalog]);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setErrorMsg('');
     try {
-      const data = await productService.getProducts();
-      setProducts(data);
+      await fetchCatalog();
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
   };
-
-  useEffect(() => {
-    loadProducts();
-  }, []);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    setDeleting(true);
+    setErrorMsg('');
     try {
       await productService.deleteProduct(deleteTarget.id);
       setDeleteTarget(null);
-      await loadProducts();
+      await fetchCatalog();
     } catch (err) {
-      alert('Error deleting product');
+      setErrorMsg(err?.message || 'Error deleting product');
+    } finally {
+      setDeleting(false);
     }
   };
 
-  const filtered = products.filter((p) => {
-    const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          p.sku.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCat = categoryFilter === 'all' || p.category.toLowerCase() === categoryFilter.toLowerCase();
-    return matchesSearch && matchesCat;
-  });
+  const metrics = useMemo(() => {
+    const inStockHealthy = products.filter((p) => p.stock > (p.lowStockThreshold ?? 5)).length;
+    const lowOrOut = products.filter((p) => p.stock <= (p.lowStockThreshold ?? 5)).length;
+    const onSale = products.filter((p) => Number(p.discountPercentage || 0) > 0).length;
+    return {
+      total: products.length,
+      inStockHealthy,
+      lowOrOut,
+      onSale,
+    };
+  }, [products]);
+
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return products.filter((p) => {
+      const matchesSearch =
+        !term ||
+        (p.name || '').toLowerCase().includes(term) ||
+        (p.sku || '').toLowerCase().includes(term) ||
+        (p.category || '').toLowerCase().includes(term);
+
+      const matchesCat =
+        categoryFilter === 'all' ||
+        (p.category || '').toLowerCase() === categoryFilter.toLowerCase();
+
+      const threshold = Number(p.lowStockThreshold ?? 5);
+      let matchesStatus = true;
+      if (statusFilter === 'In Stock') matchesStatus = Number(p.stock) > threshold;
+      else if (statusFilter === 'Low Stock') matchesStatus = Number(p.stock) <= threshold;
+      else if (statusFilter === 'On Sale') matchesStatus = Number(p.discountPercentage || 0) > 0;
+
+      return matchesSearch && matchesCat && matchesStatus;
+    });
+  }, [products, searchTerm, categoryFilter, statusFilter]);
 
   return (
-    <div className="d-flex flex-column gap-4">
-      {/* Top Header */}
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 bg-white p-4 rounded-4 border shadow-sm">
-        <div>
-          <h1 className="h4 fw-bolder mb-1">Product Management</h1>
-          <p className="text-muted small mb-0">Browse, edit, and create toys in the store catalog.</p>
+    <div className="d-flex flex-column gap-4 pb-4">
+      {/* Executive Hero Header */}
+      <section className="admin-hero-banner p-4">
+        <div className="row align-items-center g-3 position-relative" style={{ zIndex: 1 }}>
+          <div className="col-lg-7">
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span className="admin-hero-chip">
+                <Package size={12} />
+                Catalog Management
+              </span>
+              <span className="admin-hero-chip">
+                <Layers size={12} />
+                {categories.length} Categories
+              </span>
+            </div>
+            <h2 className="fw-bolder mb-1" style={{ fontSize: '1.55rem', letterSpacing: '-0.01em' }}>
+              Product Catalog
+            </h2>
+            <p className="mb-0 text-white-50 small" style={{ maxWidth: '580px' }}>
+              Browse, search, edit pricing &amp; discounts, and manage warehouse stock across{' '}
+              <strong className="text-white">{products.length} catalog toys</strong>.
+            </p>
+          </div>
+
+          <div className="col-lg-5 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="btn btn-sm admin-glass-btn rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2"
+            >
+              <RefreshCw size={15} className={refreshing ? 'admin-spin' : ''} />
+              <span>{refreshing ? 'Syncing' : 'Refresh'}</span>
+            </button>
+            <Link
+              to="/admin/products/new"
+              className="btn btn-sm admin-cta-btn rounded-pill px-4 py-2 d-inline-flex align-items-center gap-2"
+            >
+              <Plus size={16} />
+              <span>Add New Toy</span>
+            </Link>
+          </div>
         </div>
-        <Link to="/admin/products/new" className="btn btn-tw-primary rounded-pill px-4 d-inline-flex align-items-center gap-2">
-          <Plus size={18} />
-          <span>Add New Toy</span>
-        </Link>
+      </section>
+
+      {/* KPI Summary Strip */}
+      <div className="row g-3">
+        <div className="col-sm-6 col-xl-3">
+          <div className="admin-kpi-card admin-kpi-blue p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+              <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.68rem', letterSpacing: '0.07em' }}>
+                Total Catalog Toys
+              </div>
+              <h4 className="fw-bolder mb-0 mt-1 admin-tabular">{metrics.total}</h4>
+            </div>
+            <div className="admin-kpi-icon bg-primary-subtle text-primary">
+              <Package size={20} />
+            </div>
+          </div>
+        </div>
+
+        <div className="col-sm-6 col-xl-3">
+          <div className="admin-kpi-card admin-kpi-emerald p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+              <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.68rem', letterSpacing: '0.07em' }}>
+                Healthy Stock
+              </div>
+              <h4 className="fw-bolder mb-0 mt-1 admin-tabular text-success">{metrics.inStockHealthy}</h4>
+            </div>
+            <div className="admin-kpi-icon bg-success-subtle text-success">
+              <CheckCircle2 size={20} />
+            </div>
+          </div>
+        </div>
+
+        <div className="col-sm-6 col-xl-3">
+          <div className="admin-kpi-card admin-kpi-amber p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+              <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.68rem', letterSpacing: '0.07em' }}>
+                Low / Out of Stock
+              </div>
+              <h4 className="fw-bolder mb-0 mt-1 admin-tabular text-warning">{metrics.lowOrOut}</h4>
+            </div>
+            <div className="admin-kpi-icon bg-warning-subtle text-warning">
+              <AlertTriangle size={20} />
+            </div>
+          </div>
+        </div>
+
+        <div className="col-sm-6 col-xl-3">
+          <div className="admin-kpi-card admin-kpi-indigo p-3 h-100 d-flex align-items-center justify-content-between">
+            <div>
+              <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.68rem', letterSpacing: '0.07em' }}>
+                Active Discounts
+              </div>
+              <h4 className="fw-bolder mb-0 mt-1 admin-tabular" style={{ color: '#4f46e5' }}>{metrics.onSale}</h4>
+            </div>
+            <div className="admin-kpi-icon" style={{ backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+              <Tag size={20} />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Filter and Search Bar */}
-      <div className="bg-white p-3 rounded-4 border shadow-sm d-flex flex-column flex-md-row gap-3 justify-content-between">
-        <div className="input-group" style={{ maxWidth: '360px' }}>
-          <span className="input-group-text bg-light border-end-0 rounded-start-pill">
-            <Search size={16} className="text-muted" />
-          </span>
-          <input
-            type="text"
-            className="form-control form-control-sm rounded-end-pill border-start-0"
-            placeholder="Search toy by name or SKU..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
+      {errorMsg && (
+        <div className="alert alert-danger py-2 px-3 small rounded-3 d-flex align-items-center justify-content-between mb-0">
+          <span>{errorMsg}</span>
+          <button type="button" className="btn-close btn-sm" onClick={() => setErrorMsg('')} aria-label="Close" />
         </div>
+      )}
 
-        <div className="d-flex align-items-center gap-2">
-          <span className="small text-muted text-nowrap">Filter:</span>
-          <select
-            className="form-select form-select-sm rounded-pill"
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            style={{ width: '180px' }}
-          >
-            <option value="all">All Categories</option>
-            {CATEGORIES.map((cat) => (
-              <option key={cat.id} value={cat.name}>{cat.name}</option>
-            ))}
-          </select>
+      {/* Search & Filter Toolbar */}
+      <div className="admin-card p-3">
+        <div className="d-flex flex-column flex-xl-row align-items-xl-center justify-content-between gap-3">
+          <div className="admin-search-box flex-grow-1" style={{ maxWidth: '380px' }}>
+            <Search size={16} className="admin-search-icon" />
+            <input
+              type="text"
+              className="form-control admin-search-input"
+              placeholder="Search toy by name, SKU, or category..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="btn btn-link p-0 position-absolute end-0 me-3 text-muted"
+                aria-label="Clear search"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          <div className="d-flex flex-wrap align-items-center gap-2 justify-content-between justify-content-xl-end">
+            <div className="admin-segment" role="group" aria-label="Filter stock status">
+              {['All', 'In Stock', 'Low Stock', 'On Sale'].map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setStatusFilter(tab)}
+                  className={`admin-segment-btn ${statusFilter === tab ? 'active' : ''}`}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            <select
+              className="form-select form-select-sm rounded-pill border"
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              style={{ width: '195px', height: '38px', fontSize: '0.84rem', fontWeight: 600 }}
+              aria-label="Filter by category"
+            >
+              <option value="all">All Categories</option>
+              {categories.map((cat) => (
+                <option key={cat.id || cat.backendId || cat.name} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Products Table */}
-      <div className="bg-white rounded-4 border shadow-sm p-4">
+      {/* Products Data Table */}
+      <div className="admin-card p-3 p-xl-4">
+        <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
+          <div className="d-flex align-items-center gap-2">
+            <h5 className="fw-bolder mb-0">Catalog Directory</h5>
+            <span className="badge bg-primary-subtle text-primary rounded-pill admin-tabular">
+              {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
+            </span>
+          </div>
+          {(searchTerm || categoryFilter !== 'all' || statusFilter !== 'All') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setCategoryFilter('all');
+                setStatusFilter('All');
+              }}
+              className="btn btn-light btn-sm border rounded-pill px-3 fw-semibold"
+            >
+              Clear Filters
+            </button>
+          )}
+        </div>
+
         {loading ? (
           <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status">
+            <div className="spinner-border text-primary mb-2" role="status">
               <span className="visually-hidden">Loading products...</span>
             </div>
+            <p className="text-muted small mb-0">Loading toy catalog...</p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="text-center py-5">
-            <Package size={40} className="text-muted mb-2" />
-            <h6>No products matched your search</h6>
+            <div className="rounded-circle bg-light d-inline-flex p-3 mb-3 text-muted">
+              <Package size={32} />
+            </div>
+            <h6 className="fw-bold mb-1">No products matched your filters</h6>
+            <p className="text-muted small mb-3">Try clearing your search query or switching category filters.</p>
+            <Link to="/admin/products/new" className="btn btn-sm btn-primary rounded-pill px-4">
+              + Add New Toy
+            </Link>
           </div>
         ) : (
           <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead className="table-light small text-muted text-uppercase">
+            <table className="table admin-table align-middle mb-0">
+              <thead>
                 <tr>
                   <th>Product</th>
-                  <th>SKU</th>
                   <th>Category</th>
-                  <th>Price & Discount</th>
-                  <th>Stock</th>
+                  <th>Pricing</th>
+                  <th>Stock Status</th>
                   <th>Rating</th>
                   <th className="text-end">Actions</th>
                 </tr>
               </thead>
               <tbody className="small">
-                {filtered.map((prod) => (
-                  <tr key={prod.id}>
-                    <td>
-                      <div className="d-flex align-items-center gap-3">
-                        <img
-                          src={prod.image}
-                          alt={prod.name}
-                          className="rounded-3 object-fit-cover border"
-                          style={{ width: '48px', height: '48px', flexShrink: 0 }}
-                        />
-                        <div>
-                          <div className="fw-bold text-dark text-truncate" style={{ maxWidth: '220px' }}>
-                            {prod.name}
+                {filtered.map((prod) => {
+                  const threshold = Number(prod.lowStockThreshold ?? 5);
+                  const stockVal = Number(prod.stock ?? 0);
+                  const isOut = stockVal === 0;
+                  const isLow = stockVal > 0 && stockVal <= threshold;
+                  const hasDiscount = Number(prod.discountPercentage || 0) > 0;
+                  const finalPrice = hasDiscount
+                    ? calculateDiscountedPrice(prod.price, prod.discountPercentage)
+                    : prod.price;
+
+                  return (
+                    <tr key={prod.id}>
+                      <td>
+                        <div className="d-flex align-items-center gap-3">
+                          <img
+                            src={prod.image}
+                            alt={prod.name}
+                            className="rounded-3 object-fit-cover border flex-shrink-0 shadow-xs"
+                            style={{ width: '50px', height: '50px' }}
+                          />
+                          <div className="min-w-0">
+                            <div className="fw-bold text-dark text-truncate" style={{ maxWidth: '240px' }}>
+                              {prod.name}
+                            </div>
+                            <div className="d-flex flex-wrap align-items-center gap-2 mt-1">
+                              <span className="text-muted admin-tabular" style={{ fontSize: '0.72rem' }}>
+                                {prod.sku}
+                              </span>
+                              <span className="badge bg-light text-secondary border rounded-pill" style={{ fontSize: '0.68rem' }}>
+                                Age {prod.ageGroup}
+                              </span>
+                            </div>
                           </div>
-                          <span className="badge bg-light text-muted border" style={{ fontSize: '0.7rem' }}>
-                            Age {prod.ageGroup}
-                          </span>
                         </div>
-                      </div>
-                    </td>
-                    <td className="text-muted fw-mono">{prod.sku}</td>
-                    <td>{prod.category}</td>
-                    <td>
-                      <div className="fw-bold">{formatCurrency(prod.price)}</div>
-                      {prod.discountPercentage > 0 && (
-                        <small className="text-danger fw-bold">{prod.discountPercentage}% OFF</small>
-                      )}
-                    </td>
-                    <td>
-                      <span className={`badge rounded-pill ${prod.stock <= (prod.lowStockThreshold ?? 5) ? 'bg-danger' : 'bg-success'}`}>
-                        {prod.stock} units
-                      </span>
-                    </td>
-                    <td>★ {prod.rating}</td>
-                    <td className="text-end">
-                      <div className="d-inline-flex gap-1">
-                        <Link
-                          to={`/products/${prod.id}`}
-                          target="_blank"
-                          className="btn btn-light btn-sm rounded-circle p-2 text-muted"
-                          title="View on store"
+                      </td>
+
+                      <td>
+                        <span className="badge bg-light text-dark border rounded-pill px-2 py-1 fw-semibold">
+                          {prod.category}
+                        </span>
+                      </td>
+
+                      <td className="admin-tabular text-nowrap">
+                        <div className="d-flex align-items-center gap-2">
+                          <span className="fw-bolder text-dark">{formatCurrency(finalPrice)}</span>
+                          {hasDiscount && (
+                            <span
+                              className="badge rounded-pill"
+                              style={{ backgroundColor: '#ffe4e6', color: '#be123c', fontSize: '0.68rem' }}
+                            >
+                              {prod.discountPercentage}% OFF
+                            </span>
+                          )}
+                        </div>
+                        {hasDiscount && (
+                          <div className="text-muted text-decoration-line-through" style={{ fontSize: '0.72rem' }}>
+                            MRP {formatCurrency(prod.price)}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="text-nowrap">
+                        <span
+                          className={`admin-status-pill ${
+                            isOut
+                              ? 'admin-status-cancelled'
+                              : isLow
+                              ? 'admin-status-processing'
+                              : 'admin-status-delivered'
+                          }`}
                         >
-                          <ExternalLink size={15} />
-                        </Link>
-                        <Link
-                          to={`/admin/products/${prod.id}/edit`}
-                          className="btn btn-light btn-sm rounded-circle p-2 text-primary"
-                          title="Edit product"
-                        >
-                          <Edit size={15} />
-                        </Link>
-                        <button
-                          type="button"
-                          className="btn btn-light btn-sm rounded-circle p-2 text-danger"
-                          onClick={() => setDeleteTarget(prod)}
-                          title="Delete product"
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          <span className="admin-status-dot" />
+                          <span className="admin-tabular">{stockVal} units</span>
+                        </span>
+                      </td>
+
+                      <td className="admin-tabular text-nowrap">
+                        <span className="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1">
+                          <Star size={12} className="text-warning fill-warning" />
+                          {prod.rating}
+                        </span>
+                      </td>
+
+                      <td className="text-end text-nowrap">
+                        <div className="d-inline-flex align-items-center gap-1">
+                          <Link
+                            to={`/products/${prod.id}`}
+                            target="_blank"
+                            className="admin-icon-btn"
+                            title="Preview on storefront"
+                          >
+                            <ExternalLink size={15} />
+                          </Link>
+                          <Link
+                            to={`/admin/products/${prod.id}/edit`}
+                            className="admin-icon-btn admin-icon-btn-primary"
+                            title="Edit product"
+                          >
+                            <Edit size={15} />
+                          </Link>
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-icon-btn-danger"
+                            onClick={() => setDeleteTarget(prod)}
+                            title="Delete product"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -201,24 +468,62 @@ export const AdminProductsPage = () => {
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <>
-          <div className="mobile-nav-overlay" onClick={() => setDeleteTarget(null)}></div>
-          <div className="position-fixed top-50 start-50 translate-middle bg-white rounded-5 p-4 shadow-lg border" style={{ width: '90%', maxWidth: '420px', zIndex: 1100 }}>
-            <h5 className="fw-bold mb-2">Delete Product?</h5>
-            <p className="text-muted small mb-4">
-              Are you sure you want to delete <strong>{deleteTarget.name}</strong> from store inventory?
-            </p>
+          <div className="mobile-nav-overlay" onClick={() => !deleting && setDeleteTarget(null)} />
+          <div
+            className="position-fixed top-50 start-50 translate-middle bg-white rounded-4 p-4 shadow-lg border"
+            style={{ width: '92%', maxWidth: '430px', zIndex: 1100 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deleteProductTitle"
+          >
+            <div className="d-flex align-items-center gap-3 mb-3">
+              <div className="admin-kpi-icon bg-danger-subtle text-danger">
+                <Trash2 size={20} />
+              </div>
+              <div>
+                <h5 id="deleteProductTitle" className="fw-bolder mb-0">
+                  Delete Product?
+                </h5>
+                <span className="text-muted small">This action removes the toy from storefront listings.</span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-3 bg-light border mb-4 d-flex align-items-center gap-3">
+              <img
+                src={deleteTarget.image}
+                alt={deleteTarget.name}
+                className="rounded-2 object-fit-cover border"
+                style={{ width: '44px', height: '44px' }}
+              />
+              <div className="min-w-0">
+                <div className="fw-bold small text-dark text-truncate">{deleteTarget.name}</div>
+                <div className="text-muted" style={{ fontSize: '0.75rem' }}>
+                  {deleteTarget.sku} · {formatCurrency(deleteTarget.price)}
+                </div>
+              </div>
+            </div>
+
             <div className="d-flex justify-content-end gap-2">
-              <button type="button" className="btn btn-light rounded-pill btn-sm px-3" onClick={() => setDeleteTarget(null)}>
+              <button
+                type="button"
+                className="btn btn-light border rounded-pill btn-sm px-3 fw-semibold"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
                 Cancel
               </button>
-              <button type="button" className="btn btn-danger rounded-pill btn-sm px-3" onClick={handleDelete}>
-                Delete Product
+              <button
+                type="button"
+                className="btn btn-danger rounded-pill btn-sm px-4 fw-semibold"
+                onClick={handleDelete}
+                disabled={deleting}
+              >
+                {deleting ? 'Deleting...' : 'Delete Product'}
               </button>
             </div>
           </div>
         </>
       )}
-
     </div>
   );
 };
