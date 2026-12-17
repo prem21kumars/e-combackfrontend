@@ -15,7 +15,8 @@ import {
   LogOut,
   Mail,
   Percent,
-  Ticket
+  Ticket,
+  Images
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Toast from '../components/common/Toast';
@@ -211,6 +212,18 @@ export const AdminLayout = () => {
             >
               <Ticket size={18} />
               <span>Coupons</span>
+            </NavLink>
+
+            <NavLink
+              to="/admin/banners"
+              className={({ isActive }) =>
+                `nav-link d-flex align-items-center gap-3 px-3 py-2 rounded-3 fw-semibold ${isActive ? 'bg-primary text-white shadow-sm' : 'text-secondary hover-bg-light'
+                }`
+              }
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Images size={18} />
+              <span>Banners &amp; Offers</span>
             </NavLink>
 
             <NavLink

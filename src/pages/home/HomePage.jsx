@@ -13,7 +13,10 @@ import {
   GraduationCap
 } from 'lucide-react';
 import ProductCard from '../../components/products/ProductCard';
+import HeroBannerSlider from '../../components/home/HeroBannerSlider';
+import SeasonalOffersSection from '../../components/home/SeasonalOffersSection';
 import { productService } from '../../services/productService';
+import { bannerService } from '../../services/bannerService';
 import { CATEGORIES } from '../../data/categories';
 
 export const HomePage = () => {
@@ -23,6 +26,8 @@ export const HomePage = () => {
   const [educationalToys, setEducationalToys] = useState([]);
   const [dealToys, setDealToys] = useState([]);
   const [categories, setCategories] = useState(CATEGORIES);
+  const [heroSlides, setHeroSlides] = useState([]);
+  const [seasonalOffers, setSeasonalOffers] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Home page newsletter state
@@ -33,12 +38,17 @@ export const HomePage = () => {
   useEffect(() => {
     const loadHomeData = async () => {
       try {
-        const [all, catList] = await Promise.all([
+        const [all, catList, bannerData] = await Promise.all([
           productService.getProducts(),
           productService.getCategories({ includeInactive: true }),
+          bannerService.getStorefrontBanners().catch(() => ({ heroSlides: [], seasonalOffers: [] })),
         ]);
         if (Array.isArray(catList) && catList.length > 0) {
           setCategories(catList);
+        }
+        if (bannerData) {
+          setHeroSlides(bannerData.heroSlides || []);
+          setSeasonalOffers(bannerData.seasonalOffers || []);
         }
         setFeaturedProducts(all.filter((p) => p.isFeatured).slice(0, 4));
         setBestSellers(all.filter((p) => p.isBestSeller).slice(0, 4));
@@ -103,104 +113,11 @@ export const HomePage = () => {
   return (
     <div className="home-page pb-5">
 
-      {/* Hero Banner Section */}
-      <section
-        className="py-4 py-lg-5 position-relative overflow-hidden"
-        style={{
-          background: 'radial-gradient(circle at 10% 20%, #eff6ff 0%, #f0fdf4 40%, #fff7ed 90%)',
-          borderBottom: '1px solid rgba(0,0,0,0.05)',
-        }}
-      >
-        <div className="container py-2 py-lg-4">
-          <div className="row align-items-center g-4 g-lg-5">
+      {/* Dynamic Hero Image Slider */}
+      <HeroBannerSlider slides={heroSlides} />
 
-            <div className="col-lg-6 text-center text-lg-start">
-              <div
-                className="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 shadow-sm bg-white border"
-                style={{ fontSize: '0.85rem', fontWeight: 600, color: '#f97316' }}
-              >
-                <Sparkles size={16} />
-                <span>India's Happiest Toy Destination</span>
-              </div>
-
-              <h1 className="hero-title fw-bolder mb-3">
-                Spark Curiosity, <br />
-                <span style={{ color: '#0284c7' }}>Build Dreams</span> &amp; <br />
-                <span style={{ color: '#ff6b6b' }}>Unwrap Joy!</span>
-              </h1>
-
-              <p className="lead text-muted mb-4 fs-6 pe-lg-4">
-                Discover over 1,000+ safe, non-toxic educational kits, LEGO building sets, RC high-speed cars, cuddly plushes, and interactive family board games.
-              </p>
-
-              <div className="d-flex flex-wrap gap-2 gap-sm-3 justify-content-center justify-content-lg-start">
-                <Link to="/products" className="btn btn-tw-primary px-4 py-2 py-sm-3 fs-6">
-                  <span>Explore All Toys</span>
-                  <ArrowRight size={18} />
-                </Link>
-                <Link to="/categories/educational-toys" className="btn btn-tw-secondary px-4 py-2 py-sm-3 fs-6">
-                  <GraduationCap size={18} />
-                  <span>STEM &amp; Smart Kits</span>
-                </Link>
-              </div>
-
-              {/* Highlights below hero CTA */}
-              <div className="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3 gap-md-4 mt-4 pt-2 text-muted small">
-                <div className="d-flex align-items-center gap-1">
-                  <Truck size={16} className="text-primary" />
-                  <span>Free Pan-India Delivery</span>
-                </div>
-                <div className="d-flex align-items-center gap-1">
-                  <ShieldCheck size={16} className="text-success" />
-                  <span>BIS Non-Toxic Certified</span>
-                </div>
-                <div className="d-flex align-items-center gap-1">
-                  <Star size={16} className="text-warning" fill="#fbbf24" />
-                  <span>4.9/5 from 10k+ Parents</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Hero Image Showcase */}
-            <div className="col-lg-6 text-center">
-              <div className="position-relative mx-auto tw-hero-showcase">
-                <img
-                  src="https://i.etsystatic.com/66558843/r/il/51f202/8415066900/il_794xN.8415066900_8l9h.jpg"
-                  alt="Joyful child playing with educational wooden blocks"
-                  className="rounded-5 shadow-lg w-100 object-fit-cover tw-hero-img"
-                />
-
-                {/* Floating playful badge 1 */}
-                <div
-                  className="position-absolute tw-hero-badge-top bg-white rounded-4 p-2 p-md-3 shadow-lg d-none d-sm-flex align-items-center gap-2 gap-md-3 animate-float border"
-                >
-                  <div className="rounded-circle p-2 bg-warning-subtle text-warning">
-                    <Sparkles size={20} />
-                  </div>
-                  <div className="text-start">
-                    <div className="fw-bold small">100% Kid Safe</div>
-                    <small className="text-muted">Eco-friendly materials</small>
-                  </div>
-                </div>
-
-                {/* Floating playful badge 2 */}
-                <div
-                  className="position-absolute tw-hero-badge-bottom bg-white rounded-4 p-2 p-md-3 shadow-lg d-flex align-items-center gap-2 gap-md-3 border"
-                >
-                  <div className="rounded-circle p-2 bg-primary-subtle text-primary">
-                    <Flame size={20} />
-                  </div>
-                  <div className="text-start">
-                    <div className="fw-bold small">Up to 25% OFF</div>
-                    <small className="text-muted">Use code: TOYJOY10</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
+      {/* Dynamic Seasonal Promotions & Special Offers */}
+      <SeasonalOffersSection offers={seasonalOffers} />
 
       {/* Product Categories Section */}
       <section className="container py-5">
