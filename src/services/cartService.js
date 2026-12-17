@@ -35,6 +35,37 @@ export const cartService = {
   },
 
   /**
+   * Toggle selection state of an individual cart item
+   */
+  async toggleItemSelection(itemId, selected) {
+    const response = await apiClient.patch(`/cart/items/${itemId}/selection`, {
+      selected: Boolean(selected),
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
+   * Select or deselect all/specified items in server cart
+   */
+  async setAllSelection(selected, itemIds = null) {
+    const response = await apiClient.patch('/cart/selection', {
+      selected: Boolean(selected),
+      itemIds: itemIds && itemIds.length > 0 ? itemIds : undefined,
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
+   * Batch remove multiple items by server cart item ID
+   */
+  async removeBatch(itemIds) {
+    const response = await apiClient.post('/cart/items/remove-batch', {
+      itemIds,
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
    * Remove item line from server cart
    */
   async removeItem(itemId) {

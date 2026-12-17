@@ -206,7 +206,7 @@ export const ProductsPage = () => {
         
         {/* Desktop Sidebar Filters */}
         <aside className="col-md-3 d-none d-md-block">
-          <div className="bg-white p-4 rounded-4 border sticky-top" style={{ top: '80px', zIndex: 10 }}>
+          <div className="bg-white p-4 rounded-4 border sticky-lg-top" style={{ top: '156px', zIndex: 10 }}>
             <div className="d-flex align-items-center justify-content-between pb-3 border-bottom mb-3">
               <div className="fw-bold d-flex align-items-center gap-2">
                 <SlidersHorizontal size={18} className="text-primary" />

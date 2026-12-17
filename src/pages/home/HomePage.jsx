@@ -105,14 +105,14 @@ export const HomePage = () => {
 
       {/* Hero Banner Section */}
       <section
-        className="py-5 position-relative overflow-hidden"
+        className="py-4 py-lg-5 position-relative overflow-hidden"
         style={{
           background: 'radial-gradient(circle at 10% 20%, #eff6ff 0%, #f0fdf4 40%, #fff7ed 90%)',
           borderBottom: '1px solid rgba(0,0,0,0.05)',
         }}
       >
-        <div className="container py-3 py-lg-4">
-          <div className="row align-items-center g-5">
+        <div className="container py-2 py-lg-4">
+          <div className="row align-items-center g-4 g-lg-5">
 
             <div className="col-lg-6 text-center text-lg-start">
               <div
@@ -123,9 +123,9 @@ export const HomePage = () => {
                 <span>India's Happiest Toy Destination</span>
               </div>
 
-              <h1 className="hero-title display-4 fw-bolder mb-3" style={{ lineHeight: 1.15 }}>
+              <h1 className="hero-title fw-bolder mb-3">
                 Spark Curiosity, <br />
-                <span style={{ color: '#0284c7' }}>Build Dreams</span> & <br />
+                <span style={{ color: '#0284c7' }}>Build Dreams</span> &amp; <br />
                 <span style={{ color: '#ff6b6b' }}>Unwrap Joy!</span>
               </h1>
 
@@ -133,19 +133,19 @@ export const HomePage = () => {
                 Discover over 1,000+ safe, non-toxic educational kits, LEGO building sets, RC high-speed cars, cuddly plushes, and interactive family board games.
               </p>
 
-              <div className="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start">
-                <Link to="/products" className="btn btn-tw-primary px-4 py-3 fs-6">
+              <div className="d-flex flex-wrap gap-2 gap-sm-3 justify-content-center justify-content-lg-start">
+                <Link to="/products" className="btn btn-tw-primary px-4 py-2 py-sm-3 fs-6">
                   <span>Explore All Toys</span>
                   <ArrowRight size={18} />
                 </Link>
-                <Link to="/categories/educational-toys" className="btn btn-tw-secondary px-4 py-3 fs-6">
+                <Link to="/categories/educational-toys" className="btn btn-tw-secondary px-4 py-2 py-sm-3 fs-6">
                   <GraduationCap size={18} />
-                  <span>STEM & Smart Kits</span>
+                  <span>STEM &amp; Smart Kits</span>
                 </Link>
               </div>
 
               {/* Highlights below hero CTA */}
-              <div className="d-flex flex-wrap justify-content-center justify-content-lg-start gap-4 mt-4 pt-2 text-muted small">
+              <div className="d-flex flex-wrap justify-content-center justify-content-lg-start gap-3 gap-md-4 mt-4 pt-2 text-muted small">
                 <div className="d-flex align-items-center gap-1">
                   <Truck size={16} className="text-primary" />
                   <span>Free Pan-India Delivery</span>
@@ -163,21 +163,19 @@ export const HomePage = () => {
 
             {/* Hero Image Showcase */}
             <div className="col-lg-6 text-center">
-              <div className="position-relative mx-auto" style={{ maxWidth: '520px' }}>
+              <div className="position-relative mx-auto tw-hero-showcase">
                 <img
                   src="https://i.etsystatic.com/66558843/r/il/51f202/8415066900/il_794xN.8415066900_8l9h.jpg"
                   alt="Joyful child playing with educational wooden blocks"
-                  className="rounded-5 shadow-lg w-100 object-fit-cover"
-                  style={{ height: '420px', border: '8px solid #ffffff' }}
+                  className="rounded-5 shadow-lg w-100 object-fit-cover tw-hero-img"
                 />
 
                 {/* Floating playful badge 1 */}
                 <div
-                  className="position-absolute top-0 start-0 translate-middle-y bg-white rounded-4 p-3 shadow-lg d-none d-sm-flex align-items-center gap-3 animate-float border"
-                  style={{ zIndex: 3 }}
+                  className="position-absolute tw-hero-badge-top bg-white rounded-4 p-2 p-md-3 shadow-lg d-none d-sm-flex align-items-center gap-2 gap-md-3 animate-float border"
                 >
                   <div className="rounded-circle p-2 bg-warning-subtle text-warning">
-                    <Sparkles size={24} />
+                    <Sparkles size={20} />
                   </div>
                   <div className="text-start">
                     <div className="fw-bold small">100% Kid Safe</div>
@@ -187,11 +185,10 @@ export const HomePage = () => {
 
                 {/* Floating playful badge 2 */}
                 <div
-                  className="position-absolute bottom-0 end-0 translate-middle-y bg-white rounded-4 p-3 shadow-lg d-flex align-items-center gap-3 border"
-                  style={{ zIndex: 3 }}
+                  className="position-absolute tw-hero-badge-bottom bg-white rounded-4 p-2 p-md-3 shadow-lg d-flex align-items-center gap-2 gap-md-3 border"
                 >
                   <div className="rounded-circle p-2 bg-primary-subtle text-primary">
-                    <Flame size={24} />
+                    <Flame size={20} />
                   </div>
                   <div className="text-start">
                     <div className="fw-bold small">Up to 25% OFF</div>
@@ -494,10 +491,10 @@ export const HomePage = () => {
                 <span>Thanks for joining the OO Toys family! Check your inbox soon.</span>
               </div>
             ) : (
-              <form onSubmit={handleNewsletterSubmit} className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+              <form onSubmit={handleNewsletterSubmit} className="d-flex flex-column flex-sm-row gap-2 justify-content-center align-items-center">
                 <input
                   type="email"
-                  className={`form-control form-control-lg rounded-pill px-4 ${newsletterError ? 'is-invalid' : ''}`}
+                  className={`form-control form-control-lg rounded-pill px-4 w-100 ${newsletterError ? 'is-invalid' : ''}`}
                   placeholder="Enter your email address..."
                   value={newsletterEmail}
                   onChange={(e) => {

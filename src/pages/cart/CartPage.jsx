@@ -20,7 +20,10 @@ import { formatCurrency } from '../../utils/formatters';
 export const CartPage = () => {
   const { 
     cartItems, 
+    selectedItems,
+    allSelected,
     cartCount, 
+    selectedCount,
     subtotal, 
     originalTotal, 
     productSavings, 
@@ -33,6 +36,9 @@ export const CartPage = () => {
     total, 
     updateQuantity, 
     removeFromCart, 
+    toggleSelectItem,
+    toggleSelectAll,
+    removeSelectedItems,
     clearCart, 
     applyPromoCode, 
     removePromoCode 
@@ -114,41 +120,90 @@ export const CartPage = () => {
         {/* Left Column: Cart Items List */}
         <div className="col-lg-8">
           <div className="bg-white rounded-4 border shadow-sm p-3 p-md-4 mb-4">
-            <div className="d-flex flex-column gap-3">
-              {cartItems.map((item) => (
-                <div 
-                  key={item.id} 
-                  className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 pb-3 border-bottom"
+            {/* Select All / Bulk Actions Bar */}
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+              <label
+                htmlFor="cart-select-all"
+                className="d-flex align-items-center gap-2 mb-0 fw-bold small text-dark"
+                style={{ cursor: 'pointer' }}
+              >
+                <input
+                  id="cart-select-all"
+                  type="checkbox"
+                  className="form-check-input m-0"
+                  style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                  checked={allSelected}
+                  onChange={(e) => toggleSelectAll(e.target.checked)}
+                />
+                <span>
+                  Select All ({selectedItems.length} of {cartItems.length} products selected)
+                </span>
+              </label>
+
+              {selectedItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={removeSelectedItems}
+                  className="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
                 >
-                  {/* Image & Title */}
-                  <div className="d-flex align-items-center gap-3">
-                    <img
-                      src={item.image}
-                      alt={item.name}
-                      className="rounded-3 object-fit-cover"
-                      style={{ width: '80px', height: '80px', flexShrink: 0 }}
-                    />
-                    <div>
-                      <Link 
-                        to={`/products/${item.id}`} 
-                        className="fw-bold text-dark text-decoration-none hover-primary d-block mb-1"
-                        style={{ fontSize: '0.96rem' }}
-                      >
-                        {item.name}
-                      </Link>
-                      <div className="text-muted small mb-1">{item.category}</div>
-                      <div className="d-flex align-items-baseline gap-2">
-                        <span className="fw-bold text-dark">
-                          {formatCurrency(item.discountedPrice)}
-                        </span>
-                        {item.discountPercentage > 0 && (
-                          <span className="text-muted text-decoration-line-through small">
-                            {formatCurrency(item.price)}
+                  <Trash2 size={13} />
+                  <span>Remove Selected ({selectedItems.length})</span>
+                </button>
+              )}
+            </div>
+
+            <div className="d-flex flex-column gap-3">
+              {cartItems.map((item) => {
+                const isChecked = item.selected !== false;
+                return (
+                  <div 
+                    key={item.id} 
+                    className={`d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-2 p-sm-3 rounded-3 border transition-all ${
+                      isChecked ? 'bg-white border-primary-subtle' : 'bg-light border-light-subtle opacity-75'
+                    }`}
+                  >
+                    {/* Selection Checkbox + Image & Title */}
+                    <div className="d-flex align-items-center gap-3">
+                      <input
+                        type="checkbox"
+                        className="form-check-input m-0 flex-shrink-0"
+                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                        checked={isChecked}
+                        onChange={() => toggleSelectItem(item.id)}
+                        aria-label={`Select ${item.name}`}
+                      />
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="rounded-3 object-fit-cover"
+                        style={{ width: '80px', height: '80px', flexShrink: 0 }}
+                      />
+                      <div>
+                        <Link 
+                          to={`/products/${item.id}`} 
+                          className="fw-bold text-dark text-decoration-none hover-primary d-block mb-1"
+                          style={{ fontSize: '0.96rem' }}
+                        >
+                          {item.name}
+                        </Link>
+                        <div className="text-muted small mb-1">{item.category}</div>
+                        <div className="d-flex flex-wrap align-items-baseline gap-2">
+                          <span className="fw-bold text-dark">
+                            {formatCurrency(item.discountedPrice)}
                           </span>
-                        )}
+                          {item.discountPercentage > 0 && (
+                            <span className="text-muted text-decoration-line-through small">
+                              {formatCurrency(item.price)}
+                            </span>
+                          )}
+                          {!isChecked && (
+                            <span className="badge bg-secondary-subtle text-secondary rounded-pill" style={{ fontSize: '0.68rem' }}>
+                              Excluded from checkout
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
                   {/* Quantity & Controls */}
                   <div className="d-flex align-items-center justify-content-between justify-content-sm-end gap-3">
@@ -191,7 +246,8 @@ export const CartPage = () => {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="pt-3 d-flex justify-content-between align-items-center">
@@ -222,7 +278,7 @@ export const CartPage = () => {
 
         {/* Right Column: Order Summary & Coupon */}
         <div className="col-lg-4">
-          <div className="bg-white rounded-4 border shadow-sm p-4 sticky-top" style={{ top: '80px' }}>
+          <div className="bg-white rounded-4 border shadow-sm p-4 sticky-lg-top" style={{ top: '156px', zIndex: 10 }}>
             <h5 className="fw-bolder mb-3">Order Summary</h5>
 
             {/* Promo Code Input */}
@@ -296,7 +352,7 @@ export const CartPage = () => {
             {/* Price Breakdown */}
             <div className="d-flex flex-column gap-2 mb-3">
               <div className="d-flex justify-content-between text-muted small">
-                <span>Subtotal ({cartCount} items)</span>
+                <span>Subtotal ({selectedCount} selected {selectedCount === 1 ? 'unit' : 'units'})</span>
                 <span>{formatCurrency(subtotal)}</span>
               </div>
 
@@ -332,8 +388,10 @@ export const CartPage = () => {
 
             <button
               type="button"
-              className="btn btn-tw-primary w-100 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 mb-3"
+              disabled={selectedItems.length === 0}
+              className="btn btn-tw-primary w-100 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 mb-2"
               onClick={() => {
+                if (selectedItems.length === 0) return;
                 if (!isLoggedIn) {
                   navigate('/login', { state: { from: '/checkout' } });
                 } else {
@@ -341,9 +399,20 @@ export const CartPage = () => {
                 }
               }}
             >
-              <span>{isLoggedIn ? 'Proceed to Checkout' : 'Sign In to Checkout'}</span>
+              <span>
+                {selectedItems.length === 0
+                  ? 'Select at least 1 product'
+                  : isLoggedIn
+                  ? `Proceed to Checkout (${selectedItems.length})`
+                  : `Sign In to Checkout (${selectedItems.length})`}
+              </span>
               <ArrowRight size={18} />
             </button>
+            {selectedItems.length === 0 && (
+              <p className="text-danger text-center small mb-2">
+                Check at least one product checkbox above to continue to payment.
+              </p>
+            )}
 
             <div className="text-center">
               <small className="text-muted d-flex align-items-center justify-content-center gap-1">

@@ -40,7 +40,7 @@ export const ProductCard = ({ product }) => {
   return (
     <div className="tw-card h-100 d-flex flex-column position-relative">
       {/* Top badges */}
-      <div className="position-absolute top-0 start-0 m-3 d-flex flex-column gap-1" style={{ zIndex: 2 }}>
+      <div className="position-absolute top-0 start-0 m-2 m-sm-3 d-flex flex-column gap-1" style={{ zIndex: 2 }}>
         {product.categoryActive === false && (
           <span className="badge bg-danger rounded-pill px-2 py-1 fw-bold shadow-sm">
             Out of Stock
@@ -66,10 +66,10 @@ export const ProductCard = ({ product }) => {
       {/* Wishlist Heart button */}
       <button
         type="button"
-        className="btn position-absolute top-0 end-0 m-3 p-2 rounded-circle bg-white shadow-sm border-0 d-flex align-items-center justify-content-center"
+        className="btn position-absolute top-0 end-0 m-2 m-sm-3 p-2 rounded-circle bg-white shadow-sm border-0 d-flex align-items-center justify-content-center"
         onClick={handleToggleWishlist}
         title={isFavorited ? 'Remove from Wishlist' : 'Add to Wishlist'}
-        style={{ zIndex: 3, width: '36px', height: '36px' }}
+        style={{ zIndex: 3, width: '34px', height: '34px' }}
       >
         <Heart 
           size={18} 
@@ -81,8 +81,7 @@ export const ProductCard = ({ product }) => {
       {/* Product Image Link */}
       <Link 
         to={`/products/${product.id}`}
-        className="d-block overflow-hidden position-relative bg-light text-center"
-        style={{ height: '220px' }}
+        className="d-block overflow-hidden position-relative bg-light text-center tw-product-card-img"
       >
         <img
           src={imgSrc}

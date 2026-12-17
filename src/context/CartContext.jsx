@@ -37,6 +37,7 @@ const mapBackendCartItems = (serverItems) => {
     image: item.imageUrl || 'https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?auto=format&fit=crop&w=600&q=80',
     stock: item.availableStock,
     quantity: item.quantity,
+    selected: item.selected !== false,
   }));
 };
 
@@ -156,6 +157,7 @@ export const CartProvider = ({ children }) => {
       updatedList[existingIndex] = {
         ...updatedList[existingIndex],
         quantity: newQty,
+        selected: true,
       };
       showToast(`Updated "${product.name}" quantity to ${newQty}!`);
     } else {
@@ -170,6 +172,7 @@ export const CartProvider = ({ children }) => {
         image: product.image,
         stock: product.stock,
         quantity: qty,
+        selected: true,
       };
       showToast(`Added "${product.name}" to your cart! 🛍️`);
       updatedList = [...cartItems, newItem];
@@ -239,6 +242,100 @@ export const CartProvider = ({ children }) => {
   };
 
   /**
+   * Toggle selection state of an individual cart item (syncs to backend when logged in)
+   */
+  const toggleSelectItem = async (productId) => {
+    const target = cartItems.find((item) => item.id === productId);
+    if (!target) return;
+    const nextSelected = target.selected === false;
+
+    setCartItems((prev) =>
+      prev.map((item) =>
+        item.id === productId ? { ...item, selected: nextSelected } : item
+      )
+    );
+
+    if (isLoggedIn && target.cartItemId) {
+      try {
+        const serverCart = await cartService.toggleItemSelection(target.cartItemId, nextSelected);
+        if (serverCart && Array.isArray(serverCart.items)) {
+          setCartItems(mapBackendCartItems(serverCart.items));
+        }
+      } catch (err) {
+        console.warn('Backend cart item selection update failed:', err.message);
+      }
+    }
+  };
+
+  /**
+   * Select or deselect all cart items (syncs to backend when logged in)
+   */
+  const toggleSelectAll = async (forceSelected = null) => {
+    const currentlyAllSelected =
+      cartItems.length > 0 && cartItems.every((item) => item.selected !== false);
+    const nextSelected = forceSelected !== null ? Boolean(forceSelected) : !currentlyAllSelected;
+
+    setCartItems((prev) => prev.map((item) => ({ ...item, selected: nextSelected })));
+
+    if (isLoggedIn && cartItems.length > 0) {
+      try {
+        const serverCart = await cartService.setAllSelection(nextSelected);
+        if (serverCart && Array.isArray(serverCart.items)) {
+          setCartItems(mapBackendCartItems(serverCart.items));
+        }
+      } catch (err) {
+        console.warn('Backend bulk cart selection failed:', err.message);
+      }
+    }
+  };
+
+  /**
+   * Remove all currently checked items from cart
+   */
+  const removeSelectedItems = async () => {
+    const toRemove = cartItems.filter((item) => item.selected !== false);
+    if (toRemove.length === 0) return;
+
+    const removeProductIds = new Set(toRemove.map((i) => i.id));
+    setCartItems((prev) => prev.filter((item) => !removeProductIds.has(item.id)));
+    showToast(`Removed ${toRemove.length} selected ${toRemove.length === 1 ? 'item' : 'items'} from cart.`);
+
+    if (isLoggedIn) {
+      const serverIds = toRemove.map((i) => i.cartItemId).filter(Boolean);
+      if (serverIds.length > 0) {
+        try {
+          const serverCart = await cartService.removeBatch(serverIds);
+          if (serverCart && Array.isArray(serverCart.items)) {
+            setCartItems(mapBackendCartItems(serverCart.items));
+          }
+        } catch (err) {
+          console.warn('Backend batch remove failed:', err.message);
+        }
+      }
+    }
+  };
+
+  /**
+   * Remove only ordered items after successful checkout, keeping unselected items in cart
+   */
+  const removeOrderedItems = async (orderedProductIds = []) => {
+    const idSet = new Set(orderedProductIds);
+    setCartItems((prev) => prev.filter((item) => !idSet.has(item.id)));
+    setPromoCode(null);
+
+    if (isLoggedIn) {
+      try {
+        const serverCart = await cartService.getCart();
+        if (serverCart && Array.isArray(serverCart.items)) {
+          setCartItems(mapBackendCartItems(serverCart.items));
+        }
+      } catch (err) {
+        console.warn('Post-checkout cart refresh warning:', err.message);
+      }
+    }
+  };
+
+  /**
    * Clear all items
    */
   const clearCart = async () => {
@@ -298,15 +395,19 @@ export const CartProvider = ({ children }) => {
     showToast('Promo code removed.');
   };
 
-  // Calculations
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  // Calculations (totals compute exclusively over selected items for checkout)
+  const selectedItems = cartItems.filter((item) => item.selected !== false);
+  const allSelected = cartItems.length > 0 && selectedItems.length === cartItems.length;
 
-  const subtotal = cartItems.reduce(
+  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const selectedCount = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const subtotal = selectedItems.reduce(
     (sum, item) => sum + item.discountedPrice * item.quantity,
     0
   );
 
-  const originalTotal = cartItems.reduce(
+  const originalTotal = selectedItems.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
@@ -345,7 +446,10 @@ export const CartProvider = ({ children }) => {
     <CartContext.Provider
       value={{
         cartItems,
+        selectedItems,
+        allSelected,
         cartCount,
+        selectedCount,
         subtotal,
         originalTotal,
         productSavings,
@@ -363,6 +467,10 @@ export const CartProvider = ({ children }) => {
         addToCart,
         updateQuantity,
         removeFromCart,
+        toggleSelectItem,
+        toggleSelectAll,
+        removeSelectedItems,
+        removeOrderedItems,
         clearCart,
         applyPromoCode,
         removePromoCode,

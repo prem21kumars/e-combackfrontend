@@ -9,6 +9,11 @@
   padding: 0;
 }
 
+html {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--tw-font-body);
   background-color: var(--tw-bg-main);
@@ -16,7 +21,8 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 h1,
@@ -253,9 +259,9 @@ img {
 }
 
 .tw-navbar-logo {
-  height: 100px;
+  height: clamp(46px, 5vw, 76px);
   width: auto;
-  max-width: 170px;
+  max-width: 160px;
   object-fit: contain;
   display: block;
   transition: transform 0.25s ease;

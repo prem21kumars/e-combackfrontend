@@ -262,16 +262,22 @@ export const AdminLayout = () => {
             >
               <Menu size={20} />
             </button>
-            <div className="d-none d-md-flex align-items-center gap-2">
+            <div className="d-none d-lg-flex align-items-center gap-2">
               <span className="badge rounded-pill px-3 py-2 d-inline-flex align-items-center gap-2 fw-semibold" style={{ backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
                 <span className="admin-live-dot" />
                 Live Console · Storefront Sync
               </span>
             </div>
+            <div className="d-none d-md-flex d-lg-none align-items-center">
+              <span className="badge rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1 fw-semibold small" style={{ backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
+                <span className="admin-live-dot" />
+                Live
+              </span>
+            </div>
           </div>
 
-          <div className="d-flex align-items-center gap-2 gap-sm-3">
-            <div className="text-end d-none d-sm-block">
+          <div className="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
+            <div className="text-end d-none d-sm-block d-md-none d-lg-block">
               <div className="fw-bold small text-dark">{user?.name || 'Administrator'}</div>
               <div className="text-muted" style={{ fontSize: '0.73rem' }}>{user?.email || 'Operations Admin'}</div>
             </div>

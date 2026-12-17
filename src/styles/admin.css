@@ -45,13 +45,20 @@ aside.admin-sidebar {
   box-shadow: 4px 0 24px rgba(15, 23, 42, 0.03);
 }
 
-@media (min-width: 769px) {
+@media (min-width: 768px) {
   aside.admin-sidebar {
     position: sticky;
     top: 0;
     height: 100vh;
     max-height: 100vh;
     overflow: hidden;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+  aside.admin-sidebar {
+    width: 220px !important;
+    min-width: 220px !important;
   }
 }
 
@@ -405,6 +412,31 @@ aside.admin-sidebar .nav-link.bg-primary {
 
 .admin-spin {
   animation: adminSpin 0.9s linear infinite;
+}
+
+/* Mobile & Tablet Admin Adaptations */
+@media (max-width: 991.98px) {
+  .admin-search-box {
+    max-width: 100% !important;
+    width: 100%;
+  }
+
+  .admin-segment {
+    flex-wrap: wrap;
+    max-width: 100%;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .admin-hero-banner {
+    padding: 1.1rem !important;
+  }
+
+  .admin-table thead th,
+  .admin-table tbody td {
+    padding: 0.65rem 0.55rem;
+  }
 }
 
 /* Rose KPI accent */

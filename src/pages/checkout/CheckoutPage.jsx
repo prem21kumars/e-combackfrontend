@@ -22,7 +22,8 @@ import { formatCurrency } from '../../utils/formatters';
 export const CheckoutPage = () => {
   const {
     cartItems,
-    cartCount,
+    selectedItems,
+    selectedCount,
     subtotal,
     shipping,
     promoDiscount,
@@ -31,7 +32,7 @@ export const CheckoutPage = () => {
     gstLabel,
     gstAmount,
     total,
-    clearCart,
+    removeOrderedItems,
   } = useCart();
   const { user, isLoggedIn, demoLoginCustomer } = useAuth();
   const navigate = useNavigate();
@@ -67,14 +68,18 @@ export const CheckoutPage = () => {
   const [checkoutError, setCheckoutError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (cartItems.length === 0) {
+  if (cartItems.length === 0 || selectedItems.length === 0) {
     return (
       <div className="container py-5 text-center">
         <div className="bg-white rounded-5 p-5 border shadow-sm mx-auto" style={{ maxWidth: '480px' }}>
-          <h4>No items in cart for checkout</h4>
-          <p className="text-muted small">Please select your toys before heading to checkout.</p>
-          <Link to="/products" className="btn btn-tw-primary rounded-pill">
-            Explore Toys
+          <h4>{cartItems.length === 0 ? 'No items in cart for checkout' : 'No products selected for checkout'}</h4>
+          <p className="text-muted small">
+            {cartItems.length === 0
+              ? 'Please select your toys before heading to checkout.'
+              : 'You have items saved in your cart, but none are checked for payment yet.'}
+          </p>
+          <Link to={cartItems.length === 0 ? '/products' : '/cart'} className="btn btn-tw-primary rounded-pill">
+            {cartItems.length === 0 ? 'Explore Toys' : 'Select Items in Cart'}
           </Link>
         </div>
       </div>
@@ -169,17 +174,29 @@ export const CheckoutPage = () => {
     setCheckoutError('');
     setIsSubmitting(true);
     try {
-      // 1. Ensure backend cart has current items before creating order
-      if (isLoggedIn && cartItems.length > 0) {
+      // 1. Ensure backend cart has selected items and synced selection flags
+      const selectedProductIds = selectedItems.map((i) => i.id);
+      let selectedCartItemIds = selectedItems.map((i) => i.cartItemId).filter(Boolean);
+
+      if (isLoggedIn && selectedItems.length > 0) {
         try {
-          const serverCart = await cartService.getCart();
-          const serverItems = Array.isArray(serverCart?.items) ? serverCart.items : [];
+          let serverCart = await cartService.getCart();
+          let serverItems = Array.isArray(serverCart?.items) ? serverCart.items : [];
           const serverProductIds = serverItems.map((i) => i.productId);
 
-          for (const it of cartItems) {
+          for (const it of selectedItems) {
             if (!serverProductIds.includes(it.id)) {
-              await cartService.addItem(it.id, it.quantity);
+              serverCart = await cartService.addItem(it.id, it.quantity);
             }
+          }
+          serverItems = Array.isArray(serverCart?.items) ? serverCart.items : [];
+          const matchedServerItemIds = serverItems
+            .filter((si) => selectedProductIds.includes(si.productId))
+            .map((si) => si.id);
+          if (matchedServerItemIds.length > 0) {
+            selectedCartItemIds = matchedServerItemIds;
+            await cartService.setAllSelection(false);
+            await cartService.setAllSelection(true, matchedServerItemIds);
           }
         } catch (syncErr) {
           console.warn('Backend cart pre-sync warning:', syncErr.message);
@@ -225,7 +242,7 @@ export const CheckoutPage = () => {
             pincode: formData.pincode,
           },
         },
-        items: cartItems.map((item) => ({
+        items: selectedItems.map((item) => ({
           id: item.id,
           name: item.name,
           price: item.price,
@@ -234,6 +251,8 @@ export const CheckoutPage = () => {
           image: item.image,
           category: item.category,
         })),
+        selectedProductIds,
+        selectedCartItemIds,
         subtotal,
         shipping,
         discount: promoDiscount,
@@ -246,7 +265,7 @@ export const CheckoutPage = () => {
       };
 
       const newOrder = await orderService.createOrder(orderPayload);
-      clearCart();
+      await removeOrderedItems(selectedProductIds);
       navigate(`/checkout/confirmation/${newOrder.id}`, { state: { order: newOrder } });
     } catch (err) {
       console.error('Order creation error:', err);
@@ -442,12 +461,12 @@ export const CheckoutPage = () => {
 
           {/* Right Column: Order Summary & Place Order */}
           <div className="col-lg-5">
-            <div className="bg-white rounded-4 border shadow-sm p-4 sticky-top" style={{ top: '80px' }}>
-              <h5 className="fw-bolder mb-3">Order Items ({cartCount})</h5>
+            <div className="bg-white rounded-4 border shadow-sm p-4 sticky-lg-top" style={{ top: '156px', zIndex: 10 }}>
+              <h5 className="fw-bolder mb-3">Selected Order Items ({selectedCount})</h5>
 
               {/* Items scroll */}
               <div className="d-flex flex-column gap-3 mb-4 overflow-auto" style={{ maxHeight: '240px' }}>
-                {cartItems.map((item) => (
+                {selectedItems.map((item) => (
                   <div key={item.id} className="d-flex align-items-center justify-content-between gap-3 pb-2 border-bottom">
                     <div className="d-flex align-items-center gap-2">
                       <img

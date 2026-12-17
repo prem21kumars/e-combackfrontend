@@ -219,7 +219,7 @@ export const ProductDetailPage = () => {
               src={selectedImage}
               alt={product.name}
               className="w-100 rounded-4 object-fit-cover"
-              style={{ maxHeight: '460px', minHeight: '340px' }}
+              style={{ maxHeight: '460px', minHeight: 'clamp(220px, 34vw, 340px)' }}
             />
           </div>
 

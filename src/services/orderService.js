@@ -226,6 +226,14 @@ export const orderService = {
           shippingAddressId: orderPayload.shippingAddressId,
           couponCode: orderPayload.couponCode || undefined,
           paymentMethod: isCodOrder ? 'CASH_ON_DELIVERY' : 'RAZORPAY',
+          selectedProductIds:
+            Array.isArray(orderPayload.selectedProductIds) && orderPayload.selectedProductIds.length > 0
+              ? orderPayload.selectedProductIds
+              : undefined,
+          selectedCartItemIds:
+            Array.isArray(orderPayload.selectedCartItemIds) && orderPayload.selectedCartItemIds.length > 0
+              ? orderPayload.selectedCartItemIds
+              : undefined,
         });
         if (response.data?.data) {
           const backendCreated = mapBackendOrder(response.data.data);

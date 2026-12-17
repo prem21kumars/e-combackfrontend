@@ -122,7 +122,7 @@ export const Navbar = () => {
   ];
 
   return (
-    <header className="sticky-top bg-white border-bottom shadow-sm">
+    <header className="sticky-top bg-white border-bottom shadow-sm" style={{ zIndex: 1040 }}>
       <div className="container py-2">
         <div className="d-flex align-items-center justify-content-between gap-3">
 
@@ -138,8 +138,8 @@ export const Navbar = () => {
           {/* Desktop Search Bar */}
           <form
             onSubmit={handleSearchSubmit}
-            className="d-none d-md-flex align-items-center flex-grow-1 mx-4"
-            style={{ maxWidth: '520px' }}
+            className="d-none d-md-flex align-items-center flex-grow-1 mx-md-2 mx-lg-4"
+            style={{ maxWidth: 'clamp(360px, 34vw, 760px)', minWidth: 0 }}
           >
             <div className="input-group">
               <input
@@ -211,7 +211,7 @@ export const Navbar = () => {
               {userDropdownOpen && (
                 <div
                   className="position-absolute end-0 mt-2 py-2 bg-white rounded-4 shadow-lg border"
-                  style={{ width: '250px', zIndex: 1050 }}
+                  style={{ width: 'min(260px, calc(100vw - 24px))', zIndex: 1050 }}
                   onMouseLeave={() => setUserDropdownOpen(false)}
                 >
                   {isLoggedIn ? (
@@ -344,7 +344,7 @@ export const Navbar = () => {
 
         {/* Desktop Navigation Links */}
         <nav className="d-none d-lg-flex align-items-center justify-content-between pt-2 border-top mt-2">
-          <div className="d-flex align-items-center gap-4">
+          <div className="d-flex flex-wrap align-items-center gap-3 gap-xl-4">
 
             <Link
               to="/"

@@ -1,9 +1,69 @@
-/* Responsive Utilities & Enhancements for OO Toys */
+/* Responsive Utilities & Enhancements for OO Toys (All Viewports & Zoom Levels) */
 
-/* Mobile First Adjustments */
-@media (max-width: 576px) {
+/* Fluid Typography */
+.hero-title {
+  font-size: clamp(1.9rem, 3.2vw, 3.65rem) !important;
+  line-height: 1.15 !important;
+}
+
+.section-title {
+  font-size: clamp(1.35rem, 2.2vw, 2.25rem) !important;
+}
+
+/* Fluid Container Width across Laptops, 125% Zoom, 1080p, and 4K (2560px+) */
+@media (min-width: 1200px) {
+  .container {
+    max-width: min(96vw, 2400px) !important;
+  }
+}
+
+/* Fluid Hero Showcase & Floating Badges */
+.tw-hero-showcase {
+  max-width: clamp(420px, 38vw, 760px);
+}
+
+.tw-hero-img {
+  height: clamp(240px, 30vw, 480px);
+  border: 6px solid #ffffff;
+}
+
+.tw-hero-badge-top {
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+}
+
+.tw-hero-badge-bottom {
+  bottom: 14px;
+  right: 14px;
+  z-index: 3;
+}
+
+@media (min-width: 1200px) {
+  .tw-hero-img {
+    border-width: 8px;
+  }
+
+  .tw-hero-badge-top {
+    top: 16px;
+    left: -16px;
+  }
+
+  .tw-hero-badge-bottom {
+    bottom: 18px;
+    right: -16px;
+  }
+}
+
+/* Product Card Fluid Image */
+.tw-product-card-img {
+  height: clamp(155px, 22vw, 220px);
+}
+
+/* Mobile Adjustments */
+@media (max-width: 575.98px) {
   .tw-logo {
-    font-size: 1.4rem;
+    font-size: 1.3rem;
   }
 
   .tw-logo-icon {
@@ -12,32 +72,33 @@
   }
 
   .tw-navbar-logo {
-    height: 38px;
-    max-width: 130px;
-  }
-
-  .hero-title {
-    font-size: 2.2rem !important;
-  }
-
-  .section-title {
-    font-size: 1.6rem !important;
+    height: 44px;
+    max-width: 125px;
   }
 
   .announcement-bar {
-    font-size: 0.75rem;
-    padding: 0.35rem 0.5rem;
+    font-size: 0.74rem;
+    padding: 0.35rem 0.65rem;
+  }
+
+  .tw-badge {
+    font-size: 0.66rem;
+    padding: 0.22rem 0.55rem;
   }
 }
 
-@media (max-width: 768px) {
+/* Match Bootstrap `md` breakpoint cleanly (fixes 768px edge case) */
+@media (max-width: 767.98px) {
   .admin-sidebar {
     position: fixed;
     top: 0;
-    left: -280px;
+    left: -290px;
+    width: min(270px, 85vw) !important;
+    min-width: 0 !important;
     height: 100vh;
+    overflow-y: auto;
     z-index: 1050;
-    transition: left 0.3s ease;
+    transition: left 0.28s ease;
   }
 
   .admin-sidebar.show {
@@ -50,7 +111,8 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.4);
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
     z-index: 1040;
   }
 }
@@ -59,8 +121,8 @@
 .mobile-nav-drawer {
   position: fixed;
   top: 0;
-  right: -320px;
-  width: 300px;
+  right: -340px;
+  width: min(300px, 86vw);
   height: 100vh;
   background: #ffffff;
   box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
@@ -88,26 +150,33 @@
 /* Product Card Grid Responsiveness */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.25rem;
 }
 
-@media (max-width: 576px) {
+@media (max-width: 575.98px) {
   .product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 0.85rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 }
 
-/* Category Grid */
+/* Category Grid (scales seamlessly at 375px, 768px, 1024px / 125% zoom, and 1440px) */
 .category-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 576px) {
   .category-grid {
-    grid-template-columns: repeat(8, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .category-grid {
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   }
 }
