@@ -15,6 +15,9 @@ import {
   Star,
   Layers,
   Download,
+  Power,
+  PowerOff,
+  AlertCircle,
 } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { CATEGORIES } from '../../data/categories';
@@ -33,11 +36,13 @@ export const AdminProductsPage = () => {
   const [tagFilter, setTagFilter] = useState('all');
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
+  const [feedback, setFeedback] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
 
   const fetchCatalog = useCallback(async () => {
     const [prodsRes, catsRes] = await Promise.allSettled([
-      productService.getProducts(),
+      productService.getAdminProducts(),
       productService.getAdminCategories(),
     ]);
     if (prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value)) {
@@ -91,12 +96,42 @@ export const AdminProductsPage = () => {
     }
   };
 
+  const handleToggleProductStatus = async (prod) => {
+    const nextActive = prod.isActive === false;
+    setTogglingId(prod.id);
+    setErrorMsg('');
+    setFeedback(null);
+    try {
+      await productService.toggleProductStatus(prod.id, nextActive);
+      setProducts((prev) =>
+        prev.map((item) =>
+          item.id === prod.id ? { ...item, isActive: nextActive, status: nextActive ? 'PUBLISHED' : 'DRAFT' } : item
+        )
+      );
+      setFeedback({
+        type: 'success',
+        text: nextActive
+          ? `"${prod.name}" is now Active (Published).`
+          : `"${prod.name}" is now Inactive (Checkout blocked for this item).`,
+      });
+      setTimeout(() => setFeedback(null), 3500);
+    } catch (err) {
+      setErrorMsg(err.response?.data?.message || err.message || 'Failed to update product status');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   const metrics = useMemo(() => {
+    const activeCount = products.filter((p) => p.isActive !== false && p.categoryActive !== false).length;
+    const inactiveCount = products.filter((p) => p.isActive === false || p.categoryActive === false).length;
     const inStockHealthy = products.filter((p) => p.stock > (p.lowStockThreshold ?? 5)).length;
     const lowOrOut = products.filter((p) => p.stock <= (p.lowStockThreshold ?? 5)).length;
     const onSale = products.filter((p) => Number(p.discountPercentage || 0) > 0).length;
     return {
       total: products.length,
+      activeCount,
+      inactiveCount,
       inStockHealthy,
       lowOrOut,
       onSale,
@@ -124,8 +159,11 @@ export const AdminProductsPage = () => {
       else if (tagFilter === 'Special') matchesTag = Boolean(p.isSpecialOffer);
 
       const threshold = Number(p.lowStockThreshold ?? 5);
+      const isProdInactive = p.isActive === false || p.categoryActive === false;
       let matchesStatus = true;
-      if (statusFilter === 'In Stock') matchesStatus = Number(p.stock) > threshold;
+      if (statusFilter === 'Active') matchesStatus = !isProdInactive;
+      else if (statusFilter === 'Inactive') matchesStatus = isProdInactive;
+      else if (statusFilter === 'In Stock') matchesStatus = Number(p.stock) > threshold;
       else if (statusFilter === 'Low Stock') matchesStatus = Number(p.stock) > 0 && Number(p.stock) <= threshold;
       else if (statusFilter === 'Out of Stock') matchesStatus = Number(p.stock) === 0;
       else if (statusFilter === 'On Sale') matchesStatus = Number(p.discountPercentage || 0) > 0;
@@ -203,9 +241,12 @@ export const AdminProductsPage = () => {
           <div className="admin-kpi-card admin-kpi-blue p-3 h-100 d-flex align-items-center justify-content-between">
             <div>
               <div className="text-uppercase text-muted fw-bold" style={{ fontSize: '0.68rem', letterSpacing: '0.07em' }}>
-                Total Catalog Toys
+                Total / Active Toys
               </div>
-              <h4 className="fw-bolder mb-0 mt-1 admin-tabular">{metrics.total}</h4>
+              <h4 className="fw-bolder mb-0 mt-1 admin-tabular">
+                {metrics.total}{' '}
+                <span className="small fw-semibold text-muted">({metrics.inactiveCount} inactive)</span>
+              </h4>
             </div>
             <div className="admin-kpi-icon bg-primary-subtle text-primary">
               <Package size={20} />
@@ -256,6 +297,15 @@ export const AdminProductsPage = () => {
         </div>
       </div>
 
+      {feedback && (
+        <div
+          className={`alert ${feedback.type === 'error' ? 'alert-danger' : 'alert-success'} py-2 px-3 small rounded-3 d-flex align-items-center gap-2 mb-0`}
+        >
+          {feedback.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          <span className="fw-semibold">{feedback.text}</span>
+        </div>
+      )}
+
       {errorMsg && (
         <div className="alert alert-danger py-2 px-3 small rounded-3 d-flex align-items-center justify-content-between mb-0">
           <span>{errorMsg}</span>
@@ -289,7 +339,7 @@ export const AdminProductsPage = () => {
 
           <div className="d-flex flex-wrap align-items-center gap-2 justify-content-between justify-content-xl-end">
             <div className="admin-segment" role="group" aria-label="Filter stock status">
-              {['All', 'In Stock', 'Low Stock', 'Out of Stock', 'On Sale'].map((tab) => (
+              {['All', 'Active', 'Inactive', 'In Stock', 'Low Stock', 'Out of Stock', 'On Sale'].map((tab) => (
                 <button
                   key={tab}
                   type="button"
@@ -398,7 +448,8 @@ export const AdminProductsPage = () => {
                   <th>Product</th>
                   <th>Category</th>
                   <th>Pricing</th>
-                  <th>Stock Status</th>
+                  <th>Status</th>
+                  <th>Stock</th>
                   <th>Rating</th>
                   <th className="text-end">Actions</th>
                 </tr>
@@ -413,9 +464,12 @@ export const AdminProductsPage = () => {
                   const finalPrice = hasDiscount
                     ? calculateDiscountedPrice(prod.price, prod.discountPercentage)
                     : prod.price;
+                  const isProdActive = prod.isActive !== false;
+                  const isCatActive = prod.categoryActive !== false;
+                  const isToggling = togglingId === prod.id;
 
                   return (
-                    <tr key={prod.id}>
+                    <tr key={prod.id} className={!isProdActive ? 'opacity-75' : undefined}>
                       <td>
                         <div className="d-flex align-items-center gap-3">
                           <img
@@ -466,6 +520,19 @@ export const AdminProductsPage = () => {
                       </td>
 
                       <td className="text-nowrap">
+                        <div className="d-flex flex-column gap-1">
+                          <span
+                            className={`admin-status-pill ${
+                              isProdActive && isCatActive ? 'admin-status-delivered' : 'admin-status-cancelled'
+                            }`}
+                          >
+                            <span className="admin-status-dot" />
+                            {!isProdActive ? 'Inactive' : !isCatActive ? 'Cat. Inactive' : 'Active'}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="text-nowrap">
                         <span
                           className={`admin-status-pill ${
                             isOut
@@ -489,6 +556,15 @@ export const AdminProductsPage = () => {
 
                       <td className="text-end text-nowrap">
                         <div className="d-inline-flex align-items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={isToggling}
+                            onClick={() => handleToggleProductStatus(prod)}
+                            className={`admin-icon-btn ${isProdActive ? 'admin-icon-btn-danger' : 'admin-icon-btn-primary'}`}
+                            title={isProdActive ? 'Set Inactive (Out of Stock)' : 'Set Active (Publish)'}
+                          >
+                            {isProdActive ? <PowerOff size={15} /> : <Power size={15} />}
+                          </button>
                           <Link
                             to={`/products/${prod.id}`}
                             target="_blank"

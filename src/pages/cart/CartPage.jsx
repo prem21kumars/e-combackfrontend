@@ -10,7 +10,8 @@ import {
   ShieldCheck, 
   Sparkles,
   CheckCircle2,
-  X
+  X,
+  AlertTriangle
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
@@ -21,6 +22,9 @@ export const CartPage = () => {
   const { 
     cartItems, 
     selectedItems,
+    inactiveItems,
+    hasInactiveInCart,
+    hasInactiveSelected,
     allSelected,
     cartCount, 
     selectedCount,
@@ -39,6 +43,8 @@ export const CartPage = () => {
     toggleSelectItem,
     toggleSelectAll,
     removeSelectedItems,
+    removeInactiveItems,
+    refreshCart,
     clearCart, 
     applyPromoCode, 
     removePromoCode 
@@ -52,6 +58,7 @@ export const CartPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    refreshCart();
     couponService.getPublicActiveCoupons()
       .then(setActiveCoupons)
       .catch(() => {});
@@ -119,6 +126,28 @@ export const CartPage = () => {
         
         {/* Left Column: Cart Items List */}
         <div className="col-lg-8">
+          {hasInactiveInCart && (
+            <div className="alert alert-danger border-danger-subtle rounded-4 p-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm">
+              <div className="d-flex align-items-center gap-2">
+                <AlertTriangle size={20} className="text-danger flex-shrink-0" />
+                <div className="small">
+                  <strong>
+                    {inactiveItems.length} {inactiveItems.length === 1 ? 'item is' : 'items are'} currently Inactive or Out of Stock.
+                  </strong>{' '}
+                  Inactive products or categories cannot be checked out. Please remove them to continue.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={removeInactiveItems}
+                className="btn btn-danger btn-sm rounded-pill px-3 fw-bold d-inline-flex align-items-center gap-1"
+              >
+                <Trash2 size={13} />
+                <span>Remove Inactive Items ({inactiveItems.length})</span>
+              </button>
+            </div>
+          )}
+
           <div className="bg-white rounded-4 border shadow-sm p-3 p-md-4 mb-4">
             {/* Select All / Bulk Actions Bar */}
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
@@ -154,12 +183,17 @@ export const CartPage = () => {
 
             <div className="d-flex flex-column gap-3">
               {cartItems.map((item) => {
+                const isInactive = item.productActive === false || item.categoryActive === false;
                 const isChecked = item.selected !== false;
                 return (
                   <div 
                     key={item.id} 
                     className={`d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 p-2 p-sm-3 rounded-3 border transition-all ${
-                      isChecked ? 'bg-white border-primary-subtle' : 'bg-light border-light-subtle opacity-75'
+                      isInactive
+                        ? 'bg-danger-subtle bg-opacity-25 border-danger'
+                        : isChecked
+                        ? 'bg-white border-primary-subtle'
+                        : 'bg-light border-light-subtle opacity-75'
                     }`}
                   >
                     {/* Selection Checkbox + Image & Title */}
@@ -167,8 +201,9 @@ export const CartPage = () => {
                       <input
                         type="checkbox"
                         className="form-check-input m-0 flex-shrink-0"
-                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                        style={{ width: '18px', height: '18px', cursor: isInactive && !isChecked ? 'not-allowed' : 'pointer' }}
                         checked={isChecked}
+                        disabled={isInactive && !isChecked}
                         onChange={() => toggleSelectItem(item.id)}
                         aria-label={`Select ${item.name}`}
                       />
@@ -176,7 +211,7 @@ export const CartPage = () => {
                         src={item.image}
                         alt={item.name}
                         className="rounded-3 object-fit-cover"
-                        style={{ width: '80px', height: '80px', flexShrink: 0 }}
+                        style={{ width: '80px', height: '80px', flexShrink: 0, filter: isInactive ? 'grayscale(0.5)' : 'none' }}
                       />
                       <div>
                         <Link 
@@ -196,12 +231,22 @@ export const CartPage = () => {
                               {formatCurrency(item.price)}
                             </span>
                           )}
-                          {!isChecked && (
+                          {isInactive && (
+                            <span className="badge bg-danger text-white rounded-pill px-2 py-1" style={{ fontSize: '0.7rem' }}>
+                              Inactive · Not allowed for checkout
+                            </span>
+                          )}
+                          {!isInactive && !isChecked && (
                             <span className="badge bg-secondary-subtle text-secondary rounded-pill" style={{ fontSize: '0.68rem' }}>
                               Excluded from checkout
                             </span>
                           )}
                         </div>
+                        {isInactive && item.unavailableReason && (
+                          <div className="text-danger small fw-semibold mt-1" style={{ fontSize: '0.75rem' }}>
+                            {item.unavailableReason}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -210,6 +255,7 @@ export const CartPage = () => {
                     <div className="d-flex align-items-center border rounded-pill bg-light px-2 py-1">
                       <button
                         type="button"
+                        disabled={isInactive}
                         className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                         onClick={() => updateQuantity(item.id, item.quantity - 1)}
                       >
@@ -218,6 +264,7 @@ export const CartPage = () => {
                       <span className="px-2 fw-bold small">{item.quantity}</span>
                       <button
                         type="button"
+                        disabled={isInactive}
                         className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                         onClick={() => updateQuantity(item.id, item.quantity + 1)}
                       >
@@ -388,10 +435,10 @@ export const CartPage = () => {
 
             <button
               type="button"
-              disabled={selectedItems.length === 0}
+              disabled={selectedItems.length === 0 || hasInactiveSelected}
               className="btn btn-tw-primary w-100 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 mb-2"
               onClick={() => {
-                if (selectedItems.length === 0) return;
+                if (selectedItems.length === 0 || hasInactiveSelected) return;
                 if (!isLoggedIn) {
                   navigate('/login', { state: { from: '/checkout' } });
                 } else {
@@ -400,7 +447,9 @@ export const CartPage = () => {
               }}
             >
               <span>
-                {selectedItems.length === 0
+                {hasInactiveSelected
+                  ? 'Remove or uncheck inactive items'
+                  : selectedItems.length === 0
                   ? 'Select at least 1 product'
                   : isLoggedIn
                   ? `Proceed to Checkout (${selectedItems.length})`
@@ -408,7 +457,18 @@ export const CartPage = () => {
               </span>
               <ArrowRight size={18} />
             </button>
-            {selectedItems.length === 0 && (
+            {hasInactiveSelected ? (
+              <div className="text-danger text-center small mb-2">
+                <div>Inactive items cannot be checked out.</div>
+                <button
+                  type="button"
+                  onClick={removeInactiveItems}
+                  className="btn btn-link btn-sm text-danger fw-bold p-0 text-decoration-underline"
+                >
+                  Remove inactive items now
+                </button>
+              </div>
+            ) : selectedItems.length === 0 && (
               <p className="text-danger text-center small mb-2">
                 Check at least one product checkbox above to continue to payment.
               </p>

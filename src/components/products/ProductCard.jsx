@@ -41,7 +41,7 @@ export const ProductCard = ({ product }) => {
     <div className="tw-card h-100 d-flex flex-column position-relative">
       {/* Top badges */}
       <div className="position-absolute top-0 start-0 m-2 m-sm-3 d-flex flex-column gap-1" style={{ zIndex: 2 }}>
-        {product.categoryActive === false && (
+        {(product.isActive === false || product.categoryActive === false) && (
           <span className="badge bg-danger rounded-pill px-2 py-1 fw-bold shadow-sm">
             Out of Stock
           </span>
@@ -167,7 +167,7 @@ export const ProductCard = ({ product }) => {
           </div>
 
           <div className="d-flex gap-2">
-            {product.categoryActive === false ? (
+            {product.isActive === false || product.categoryActive === false ? (
               <button
                 type="button"
                 disabled

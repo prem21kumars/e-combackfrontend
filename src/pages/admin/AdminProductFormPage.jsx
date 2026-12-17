@@ -39,6 +39,7 @@ export const AdminProductFormPage = () => {
     isFeatured: false,
     isNewArrival: true,
     isSpecialOffer: false,
+    isActive: true,
   });
 
   const [loading, setLoading] = useState(false);
@@ -111,6 +112,7 @@ export const AdminProductFormPage = () => {
           isFeatured: Boolean(prod.isFeatured),
           isNewArrival: Boolean(prod.isNewArrival),
           isSpecialOffer: Boolean(prod.isSpecialOffer),
+          isActive: prod.isActive !== false,
         });
       })
       .catch(() => {
@@ -515,6 +517,21 @@ export const AdminProductFormPage = () => {
               </div>
 
               <div className="d-flex flex-column gap-2">
+                <label className={`admin-toggle-card ${formData.isActive ? 'active' : ''}`} htmlFor="isActive">
+                  <div>
+                    <div className="fw-bold small text-dark">Active (Available for Checkout)</div>
+                    <div className="text-muted" style={{ fontSize: '0.72rem' }}>Uncheck to set Inactive (Out of Stock)</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    id="isActive"
+                    name="isActive"
+                    className="form-check-input m-0"
+                    checked={formData.isActive}
+                    onChange={handleChange}
+                  />
+                </label>
+
                 <label className={`admin-toggle-card ${formData.isFeatured ? 'active' : ''}`} htmlFor="isFeatured">
                   <div>
                     <div className="fw-bold small text-dark">Featured on Homepage</div>

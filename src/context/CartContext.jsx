@@ -38,8 +38,13 @@ const mapBackendCartItems = (serverItems) => {
     stock: item.availableStock,
     quantity: item.quantity,
     selected: item.selected !== false,
+    productActive: item.productActive !== false,
+    categoryActive: item.categoryActive !== false,
+    unavailableReason: item.unavailableReason || null,
   }));
 };
+
+const isItemInactive = (item) => item?.productActive === false || item?.categoryActive === false;
 
 export const CartProvider = ({ children }) => {
   const { isLoggedIn } = useAuth();
@@ -144,6 +149,11 @@ export const CartProvider = ({ children }) => {
    * Add product to cart with chosen quantity
    */
   const addToCart = async (product, quantity = 1) => {
+    if (product?.isActive === false || product?.categoryActive === false) {
+      showToast(`"${product?.name || 'This product'}" is currently inactive and cannot be added to cart.`, 'error');
+      return;
+    }
+
     const qty = Math.max(1, parseInt(quantity, 10) || 1);
     const existingIndex = cartItems.findIndex((item) => item.id === product.id);
     const discountedPrice = product.discountPercentage > 0
@@ -249,6 +259,14 @@ export const CartProvider = ({ children }) => {
     if (!target) return;
     const nextSelected = target.selected === false;
 
+    if (nextSelected && isItemInactive(target)) {
+      showToast(
+        target.unavailableReason || `"${target.name}" is inactive and cannot be selected for checkout.`,
+        'error'
+      );
+      return;
+    }
+
     setCartItems((prev) =>
       prev.map((item) =>
         item.id === productId ? { ...item, selected: nextSelected } : item
@@ -268,14 +286,24 @@ export const CartProvider = ({ children }) => {
   };
 
   /**
-   * Select or deselect all cart items (syncs to backend when logged in)
+   * Select or deselect all active cart items (syncs to backend when logged in)
    */
   const toggleSelectAll = async (forceSelected = null) => {
+    const activeItems = cartItems.filter((item) => !isItemInactive(item));
     const currentlyAllSelected =
-      cartItems.length > 0 && cartItems.every((item) => item.selected !== false);
+      activeItems.length > 0 && activeItems.every((item) => item.selected !== false);
     const nextSelected = forceSelected !== null ? Boolean(forceSelected) : !currentlyAllSelected;
 
-    setCartItems((prev) => prev.map((item) => ({ ...item, selected: nextSelected })));
+    setCartItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        selected: nextSelected ? !isItemInactive(item) : false,
+      }))
+    );
+
+    if (nextSelected && cartItems.some(isItemInactive)) {
+      showToast('Inactive items were left unselected because they cannot be checked out.', 'error');
+    }
 
     if (isLoggedIn && cartItems.length > 0) {
       try {
@@ -285,6 +313,47 @@ export const CartProvider = ({ children }) => {
         }
       } catch (err) {
         console.warn('Backend bulk cart selection failed:', err.message);
+      }
+    }
+  };
+
+  /**
+   * Refresh cart items from backend to get latest product/category active flags
+   */
+  const refreshCart = async () => {
+    if (!isLoggedIn) return;
+    try {
+      const serverCart = await cartService.getCart();
+      if (serverCart && Array.isArray(serverCart.items)) {
+        setCartItems(mapBackendCartItems(serverCart.items));
+      }
+    } catch (err) {
+      console.warn('Cart refresh warning:', err.message);
+    }
+  };
+
+  /**
+   * Remove all inactive/unavailable products from cart
+   */
+  const removeInactiveItems = async () => {
+    const toRemove = cartItems.filter(isItemInactive);
+    if (toRemove.length === 0) return;
+
+    const removeProductIds = new Set(toRemove.map((i) => i.id));
+    setCartItems((prev) => prev.filter((item) => !removeProductIds.has(item.id)));
+    showToast(`Removed ${toRemove.length} inactive ${toRemove.length === 1 ? 'item' : 'items'} from cart.`);
+
+    if (isLoggedIn) {
+      const serverIds = toRemove.map((i) => i.cartItemId).filter(Boolean);
+      if (serverIds.length > 0) {
+        try {
+          const serverCart = await cartService.removeBatch(serverIds);
+          if (serverCart && Array.isArray(serverCart.items)) {
+            setCartItems(mapBackendCartItems(serverCart.items));
+          }
+        } catch (err) {
+          console.warn('Backend remove inactive items failed:', err.message);
+        }
       }
     }
   };
@@ -397,7 +466,12 @@ export const CartProvider = ({ children }) => {
 
   // Calculations (totals compute exclusively over selected items for checkout)
   const selectedItems = cartItems.filter((item) => item.selected !== false);
-  const allSelected = cartItems.length > 0 && selectedItems.length === cartItems.length;
+  const inactiveItems = cartItems.filter(isItemInactive);
+  const hasInactiveInCart = inactiveItems.length > 0;
+  const hasInactiveSelected = selectedItems.some(isItemInactive);
+  const activeCartItems = cartItems.filter((item) => !isItemInactive(item));
+  const allSelected =
+    activeCartItems.length > 0 && activeCartItems.every((item) => item.selected !== false);
 
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const selectedCount = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -447,6 +521,9 @@ export const CartProvider = ({ children }) => {
       value={{
         cartItems,
         selectedItems,
+        inactiveItems,
+        hasInactiveInCart,
+        hasInactiveSelected,
         allSelected,
         cartCount,
         selectedCount,
@@ -470,7 +547,9 @@ export const CartProvider = ({ children }) => {
         toggleSelectItem,
         toggleSelectAll,
         removeSelectedItems,
+        removeInactiveItems,
         removeOrderedItems,
+        refreshCart,
         clearCart,
         applyPromoCode,
         removePromoCode,

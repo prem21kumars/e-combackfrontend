@@ -315,7 +315,11 @@ export const ProductDetailPage = () => {
 
           {/* Stock Availability */}
           <div className="mb-4">
-            {product.categoryActive === false ? (
+            {product.isActive === false ? (
+              <div className="alert alert-danger py-2 px-3 rounded-4 small mb-0 fw-semibold">
+                Inactive — This product is currently unavailable and cannot be added to cart.
+              </div>
+            ) : product.categoryActive === false ? (
               <div className="alert alert-danger py-2 px-3 rounded-4 small mb-0 fw-semibold">
                 Out of Stock — This product's category is currently inactive.
               </div>
@@ -338,7 +342,7 @@ export const ProductDetailPage = () => {
                 type="button"
                 className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={product.categoryActive === false}
+                disabled={product.isActive === false || product.categoryActive === false}
               >
                 -
               </button>
@@ -347,7 +351,7 @@ export const ProductDetailPage = () => {
                 type="button"
                 className="btn btn-sm btn-link text-dark text-decoration-none px-2 fw-bold"
                 onClick={() => setQuantity((q) => Math.min(product.stock || 99, q + 1))}
-                disabled={product.categoryActive === false}
+                disabled={product.isActive === false || product.categoryActive === false}
               >
                 +
               </button>
@@ -355,9 +359,9 @@ export const ProductDetailPage = () => {
 
             <button
               type="button"
-              disabled={product.categoryActive === false}
+              disabled={product.isActive === false || product.categoryActive === false}
               className={`btn flex-grow-1 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2 ${
-                product.categoryActive === false
+                product.isActive === false || product.categoryActive === false
                   ? 'btn-secondary'
                   : isAdded
                   ? 'btn-success'
@@ -365,7 +369,7 @@ export const ProductDetailPage = () => {
               }`}
               onClick={handleAddToCart}
             >
-              {product.categoryActive === false ? (
+              {product.isActive === false || product.categoryActive === false ? (
                 <span>Out of Stock</span>
               ) : isAdded ? (
                 <>

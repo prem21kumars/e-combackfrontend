@@ -118,6 +118,43 @@ export const productService = {
   },
 
   /**
+   * Admin: Fetch ALL catalog products including Inactive (DRAFT): GET /api/v1/admin/products
+   */
+  async getAdminProducts() {
+    try {
+      const response = await apiClient.get('/admin/products', {
+        params: { page: 0, size: 100 },
+      });
+      const paged = response.data?.data;
+      const serverItems = Array.isArray(paged?.content) ? paged.content : [];
+      if (serverItems.length > 0) {
+        return serverItems.map(normalizeProduct);
+      }
+    } catch (err) {
+      console.warn('Backend /admin/products call failed, falling back to /products:', err.message);
+      return this.getProducts();
+    }
+    return this.getProducts();
+  },
+
+  /**
+   * Admin: Toggle product Active (PUBLISHED) / Inactive (DRAFT): PATCH /api/v1/admin/products/{id}/status
+   */
+  async toggleProductStatus(id, active) {
+    const response = await apiClient.patch(`/admin/products/${id}/status`, {
+      active: Boolean(active),
+    });
+    const updated = normalizeProduct(response.data?.data);
+    const local = getStorageItem(PRODUCTS_STORAGE_KEY, INITIAL_PRODUCTS);
+    const idx = local.findIndex((p) => String(p.id) === String(id));
+    if (idx !== -1) {
+      local[idx] = { ...local[idx], isActive: Boolean(active), status: active ? 'PUBLISHED' : 'DRAFT' };
+      setStorageItem(PRODUCTS_STORAGE_KEY, local);
+    }
+    return updated;
+  },
+
+  /**
    * Fetch single product by ID: GET /api/v1/products/{id}
    */
   async getProductById(id) {
@@ -322,7 +359,7 @@ export const productService = {
           ? Number(productData.lowStockThreshold)
           : 5,
         featured: Boolean(productData.isFeatured),
-        status: 'PUBLISHED',
+        status: productData.isActive === false ? 'DRAFT' : 'PUBLISHED',
         images: productData.image
           ? [
               {
@@ -370,7 +407,7 @@ export const productService = {
           ? Number(productData.lowStockThreshold)
           : undefined,
         featured: Boolean(productData.isFeatured),
-        status: productData.isActive === false ? 'ARCHIVED' : 'PUBLISHED',
+        status: productData.isActive === false ? 'DRAFT' : 'PUBLISHED',
         images: productData.image
           ? [
               {

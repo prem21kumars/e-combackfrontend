@@ -23,6 +23,7 @@ export const CheckoutPage = () => {
   const {
     cartItems,
     selectedItems,
+    hasInactiveSelected,
     selectedCount,
     subtotal,
     shipping,
@@ -32,6 +33,8 @@ export const CheckoutPage = () => {
     gstLabel,
     gstAmount,
     total,
+    refreshCart,
+    removeInactiveItems,
     removeOrderedItems,
   } = useCart();
   const { user, isLoggedIn, demoLoginCustomer } = useAuth();
@@ -63,6 +66,10 @@ export const CheckoutPage = () => {
       }));
     }
   }, [user]);
+
+  useEffect(() => {
+    refreshCart();
+  }, [isLoggedIn]);
 
   const [errors, setErrors] = useState({});
   const [checkoutError, setCheckoutError] = useState('');
@@ -167,6 +174,10 @@ export const CheckoutPage = () => {
     e.preventDefault();
     if (!isLoggedIn) {
       navigate('/login', { state: { from: '/checkout' } });
+      return;
+    }
+    if (hasInactiveSelected) {
+      setCheckoutError('One or more selected items are currently Inactive or Out of Stock and cannot be checked out. Please remove them in your cart.');
       return;
     }
     if (!validate()) return;
@@ -285,6 +296,29 @@ export const CheckoutPage = () => {
           <li className="breadcrumb-item active">Checkout</li>
         </ol>
       </nav>
+
+      {hasInactiveSelected && (
+        <div className="alert alert-danger py-3 px-4 rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div className="d-flex align-items-center gap-2">
+            <AlertCircle size={20} className="text-danger flex-shrink-0" />
+            <span className="fw-semibold">
+              One or more selected products in your cart are currently Inactive and not allowed for checkout.
+            </span>
+          </div>
+          <div className="d-flex gap-2">
+            <button
+              type="button"
+              onClick={removeInactiveItems}
+              className="btn btn-danger btn-sm rounded-pill px-3 fw-bold"
+            >
+              Remove Inactive Items
+            </button>
+            <Link to="/cart" className="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+              Back to Cart
+            </Link>
+          </div>
+        </div>
+      )}
 
       {checkoutError && (
         <div className="alert alert-danger py-3 px-4 rounded-4 mb-4 d-flex align-items-center gap-2">
@@ -519,10 +553,16 @@ export const CheckoutPage = () => {
               <button
                 type="submit"
                 className="btn btn-tw-primary w-100 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2"
-                disabled={isSubmitting}
+                disabled={isSubmitting || hasInactiveSelected}
               >
                 <Lock size={18} />
-                <span>{isSubmitting ? 'Placing Order...' : `Place Order (${formatCurrency(total)})`}</span>
+                <span>
+                  {hasInactiveSelected
+                    ? 'Checkout Blocked (Inactive Items)'
+                    : isSubmitting
+                    ? 'Placing Order...'
+                    : `Place Order (${formatCurrency(total)})`}
+                </span>
               </button>
 
               <div className="text-center mt-3 small text-muted">
