@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation, useSearchParams } from 'react-router-dom';
 import { 
   ShieldCheck, 
   CreditCard, 
@@ -10,13 +10,15 @@ import {
   AlertCircle,
   Sparkles,
   Lock,
-  UserCheck
+  UserCheck,
+  Zap
 } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { orderService } from '../../services/orderService';
 import { customerService } from '../../services/customerService';
 import { cartService } from '../../services/cartService';
+import { productService } from '../../services/productService';
 import { formatCurrency } from '../../utils/formatters';
 
 export const CheckoutPage = () => {
@@ -29,6 +31,7 @@ export const CheckoutPage = () => {
     shipping,
     promoDiscount,
     promoCode,
+    gstEnabled,
     gstPercentage,
     gstLabel,
     gstAmount,
@@ -39,6 +42,32 @@ export const CheckoutPage = () => {
   } = useCart();
   const { user, isLoggedIn, demoLoginCustomer } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const isBuyNow = searchParams.get('mode') === 'buy-now' && Boolean(searchParams.get('productId'));
+  const buyNowProductId = isBuyNow ? Number(searchParams.get('productId')) : null;
+  const buyNowQty = isBuyNow ? Math.max(1, parseInt(searchParams.get('qty') || '1', 10) || 1) : 1;
+
+  const [buyNowProduct, setBuyNowProduct] = useState(location.state?.buyNowProduct || null);
+  const [buyNowLoading, setBuyNowLoading] = useState(isBuyNow && !location.state?.buyNowProduct);
+
+  useEffect(() => {
+    if (!isBuyNow || !buyNowProductId) return undefined;
+    let active = true;
+    productService
+      .getProductById(buyNowProductId)
+      .then((prod) => {
+        if (active && prod) setBuyNowProduct(prod);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setBuyNowLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isBuyNow, buyNowProductId]);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -68,30 +97,104 @@ export const CheckoutPage = () => {
   }, [user]);
 
   useEffect(() => {
-    refreshCart();
-  }, [isLoggedIn]);
+    if (!isBuyNow) {
+      refreshCart();
+    }
+  }, [isLoggedIn, isBuyNow]);
 
   const [errors, setErrors] = useState({});
   const [checkoutError, setCheckoutError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (cartItems.length === 0 || selectedItems.length === 0) {
+  // Unified items & totals across Express Buy Now vs Regular Cart Checkout
+  const buyNowDiscountedPrice = buyNowProduct
+    ? buyNowProduct.discountPercentage > 0
+      ? Math.round(buyNowProduct.price - (buyNowProduct.price * buyNowProduct.discountPercentage) / 100)
+      : Number(buyNowProduct.price || 0)
+    : 0;
+
+  const activeItems = isBuyNow
+    ? buyNowProduct
+      ? [
+          {
+            id: buyNowProduct.id,
+            name: buyNowProduct.name,
+            price: Number(buyNowProduct.price || 0),
+            discountedPrice: buyNowDiscountedPrice,
+            quantity: buyNowQty,
+            image: buyNowProduct.image || buyNowProduct.primaryImageUrl,
+            category: buyNowProduct.category,
+            productActive: buyNowProduct.isActive !== false,
+            categoryActive: buyNowProduct.categoryActive !== false,
+          },
+        ]
+      : []
+    : selectedItems;
+
+  const activeCount = isBuyNow ? (buyNowProduct ? buyNowQty : 0) : selectedCount;
+  const activeHasInactive = isBuyNow
+    ? activeItems.some((item) => item.productActive === false || item.categoryActive === false)
+    : hasInactiveSelected;
+
+  const activeSubtotal = isBuyNow ? buyNowDiscountedPrice * buyNowQty : subtotal;
+  const activeShipping = isBuyNow ? (activeSubtotal === 0 || activeSubtotal >= 999 ? 0 : 99) : shipping;
+  let activePromoDiscount = promoDiscount;
+  if (isBuyNow) {
+    activePromoDiscount = 0;
+    if (promoCode && activeSubtotal > 0 && (!promoCode.minOrder || activeSubtotal >= promoCode.minOrder)) {
+      if (promoCode.type === 'percent') {
+        activePromoDiscount = Math.round((activeSubtotal * promoCode.value) / 100);
+        if (promoCode.maxDiscount != null && activePromoDiscount > promoCode.maxDiscount) {
+          activePromoDiscount = Math.round(promoCode.maxDiscount);
+        }
+      } else if (promoCode.type === 'flat') {
+        activePromoDiscount = Math.min(activeSubtotal, promoCode.value);
+      }
+    }
+  }
+  const activeTaxable = Math.max(0, activeSubtotal - activePromoDiscount);
+  const activeGstAmount = isBuyNow
+    ? gstEnabled && gstPercentage > 0
+      ? Math.round((activeTaxable * gstPercentage) / 100)
+      : 0
+    : gstAmount;
+  const activeTotal = isBuyNow ? activeTaxable + activeGstAmount + activeShipping : total;
+
+  if (isBuyNow && buyNowLoading) {
+    return (
+      <div className="container py-5 text-center">
+        <div className="spinner-border text-primary" role="status" />
+      </div>
+    );
+  }
+
+  if (isBuyNow ? !buyNowProduct : cartItems.length === 0 || selectedItems.length === 0) {
     return (
       <div className="container py-5 text-center">
         <div className="bg-white rounded-5 p-5 border shadow-sm mx-auto" style={{ maxWidth: '480px' }}>
-          <h4>{cartItems.length === 0 ? 'No items in cart for checkout' : 'No products selected for checkout'}</h4>
+          <h4>
+            {isBuyNow
+              ? 'Product unavailable for Express Checkout'
+              : cartItems.length === 0
+              ? 'No items in cart for checkout'
+              : 'No products selected for checkout'}
+          </h4>
           <p className="text-muted small">
-            {cartItems.length === 0
+            {isBuyNow
+              ? 'The product you selected could not be found.'
+              : cartItems.length === 0
               ? 'Please select your toys before heading to checkout.'
               : 'You have items saved in your cart, but none are checked for payment yet.'}
           </p>
-          <Link to={cartItems.length === 0 ? '/products' : '/cart'} className="btn btn-tw-primary rounded-pill">
-            {cartItems.length === 0 ? 'Explore Toys' : 'Select Items in Cart'}
+          <Link to={isBuyNow || cartItems.length === 0 ? '/products' : '/cart'} className="btn btn-tw-primary rounded-pill">
+            {isBuyNow || cartItems.length === 0 ? 'Explore Toys' : 'Select Items in Cart'}
           </Link>
         </div>
       </div>
     );
   }
+
+  const loginReturnTarget = `${location.pathname}${location.search}`;
 
   // Mandatory Customer Sign In Gate
   if (!isLoggedIn) {
@@ -112,7 +215,7 @@ export const CheckoutPage = () => {
           <div className="d-grid gap-2 mb-4">
             <Link
               to="/login"
-              state={{ from: '/checkout' }}
+              state={{ from: loginReturnTarget }}
               className="btn btn-tw-primary btn-lg rounded-pill fw-bold"
             >
               Sign In to Place Order
@@ -120,7 +223,7 @@ export const CheckoutPage = () => {
 
             <Link
               to="/register"
-              state={{ from: '/checkout' }}
+              state={{ from: loginReturnTarget }}
               className="btn btn-outline-primary rounded-pill fw-semibold"
             >
               Create New Parent Account
@@ -173,11 +276,11 @@ export const CheckoutPage = () => {
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (!isLoggedIn) {
-      navigate('/login', { state: { from: '/checkout' } });
+      navigate('/login', { state: { from: loginReturnTarget } });
       return;
     }
-    if (hasInactiveSelected) {
-      setCheckoutError('One or more selected items are currently Inactive or Out of Stock and cannot be checked out. Please remove them in your cart.');
+    if (activeHasInactive) {
+      setCheckoutError('One or more selected items are currently Inactive or Out of Stock and cannot be checked out.');
       return;
     }
     if (!validate()) return;
@@ -185,11 +288,11 @@ export const CheckoutPage = () => {
     setCheckoutError('');
     setIsSubmitting(true);
     try {
-      // 1. Ensure backend cart has selected items and synced selection flags
-      const selectedProductIds = selectedItems.map((i) => i.id);
-      let selectedCartItemIds = selectedItems.map((i) => i.cartItemId).filter(Boolean);
+      // 1. For regular cart checkout, ensure backend cart has selected items and synced selection flags
+      const selectedProductIds = isBuyNow ? [buyNowProduct.id] : selectedItems.map((i) => i.id);
+      let selectedCartItemIds = isBuyNow ? [] : selectedItems.map((i) => i.cartItemId).filter(Boolean);
 
-      if (isLoggedIn && selectedItems.length > 0) {
+      if (!isBuyNow && isLoggedIn && selectedItems.length > 0) {
         try {
           let serverCart = await cartService.getCart();
           let serverItems = Array.isArray(serverCart?.items) ? serverCart.items : [];
@@ -253,7 +356,7 @@ export const CheckoutPage = () => {
             pincode: formData.pincode,
           },
         },
-        items: selectedItems.map((item) => ({
+        items: activeItems.map((item) => ({
           id: item.id,
           name: item.name,
           price: item.price,
@@ -262,21 +365,25 @@ export const CheckoutPage = () => {
           image: item.image,
           category: item.category,
         })),
-        selectedProductIds,
-        selectedCartItemIds,
-        subtotal,
-        shipping,
-        discount: promoDiscount,
-        taxAmount: gstAmount,
+        isDirectBuy: isBuyNow,
+        directItems: isBuyNow ? [{ productId: buyNowProduct.id, quantity: buyNowQty }] : undefined,
+        selectedProductIds: isBuyNow ? undefined : selectedProductIds,
+        selectedCartItemIds: isBuyNow ? undefined : selectedCartItemIds,
+        subtotal: activeSubtotal,
+        shipping: activeShipping,
+        discount: activePromoDiscount,
+        taxAmount: activeGstAmount,
         gstPercentage,
-        total,
+        total: activeTotal,
         paymentMethod: formData.paymentMethod,
         shippingAddressId,
         couponCode: promoCode?.code,
       };
 
       const newOrder = await orderService.createOrder(orderPayload);
-      await removeOrderedItems(selectedProductIds);
+      if (!isBuyNow) {
+        await removeOrderedItems(selectedProductIds);
+      }
       navigate(`/checkout/confirmation/${newOrder.id}`, { state: { order: newOrder } });
     } catch (err) {
       console.error('Order creation error:', err);
@@ -289,34 +396,50 @@ export const CheckoutPage = () => {
   return (
     <div className="container py-4">
       {/* Breadcrumbs */}
-      <nav aria-label="breadcrumb" className="mb-4">
-        <ol className="breadcrumb small">
-          <li className="breadcrumb-item"><Link to="/">Home</Link></li>
-          <li className="breadcrumb-item"><Link to="/cart">Cart</Link></li>
-          <li className="breadcrumb-item active">Checkout</li>
-        </ol>
-      </nav>
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+        <nav aria-label="breadcrumb">
+          <ol className="breadcrumb small mb-0">
+            <li className="breadcrumb-item"><Link to="/">Home</Link></li>
+            {isBuyNow ? (
+              <li className="breadcrumb-item"><Link to={`/products/${buyNowProduct.id}`}>{buyNowProduct.name}</Link></li>
+            ) : (
+              <li className="breadcrumb-item"><Link to="/cart">Cart</Link></li>
+            )}
+            <li className="breadcrumb-item active">{isBuyNow ? 'Express Buy Now Checkout' : 'Checkout'}</li>
+          </ol>
+        </nav>
+        {isBuyNow && (
+          <span className="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-2 d-inline-flex align-items-center gap-1 fw-bold">
+            <Zap size={14} />
+            <span>Direct Express Purchase · Shopping Cart preserved</span>
+          </span>
+        )}
+      </div>
 
-      {hasInactiveSelected && (
+      {activeHasInactive && (
         <div className="alert alert-danger py-3 px-4 rounded-4 mb-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div className="d-flex align-items-center gap-2">
             <AlertCircle size={20} className="text-danger flex-shrink-0" />
             <span className="fw-semibold">
-              One or more selected products in your cart are currently Inactive and not allowed for checkout.
+              {isBuyNow
+                ? 'This product is currently Inactive or Out of Stock and cannot be purchased.'
+                : 'One or more selected products in your cart are currently Inactive and not allowed for checkout.'}
             </span>
           </div>
-          <div className="d-flex gap-2">
-            <button
-              type="button"
-              onClick={removeInactiveItems}
-              className="btn btn-danger btn-sm rounded-pill px-3 fw-bold"
-            >
-              Remove Inactive Items
-            </button>
-            <Link to="/cart" className="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
-              Back to Cart
-            </Link>
-          </div>
+          {!isBuyNow && (
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                onClick={removeInactiveItems}
+                className="btn btn-danger btn-sm rounded-pill px-3 fw-bold"
+              >
+                Remove Inactive Items
+              </button>
+              <Link to="/cart" className="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+                Back to Cart
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -496,11 +619,13 @@ export const CheckoutPage = () => {
           {/* Right Column: Order Summary & Place Order */}
           <div className="col-lg-5">
             <div className="bg-white rounded-4 border shadow-sm p-4 sticky-lg-top" style={{ top: '156px', zIndex: 10 }}>
-              <h5 className="fw-bolder mb-3">Selected Order Items ({selectedCount})</h5>
+              <h5 className="fw-bolder mb-3">
+                {isBuyNow ? `Express Buy Now (${activeCount} unit)` : `Selected Order Items (${activeCount})`}
+              </h5>
 
               {/* Items scroll */}
               <div className="d-flex flex-column gap-3 mb-4 overflow-auto" style={{ maxHeight: '240px' }}>
-                {selectedItems.map((item) => (
+                {activeItems.map((item) => (
                   <div key={item.id} className="d-flex align-items-center justify-content-between gap-3 pb-2 border-bottom">
                     <div className="d-flex align-items-center gap-2">
                       <img
@@ -513,7 +638,39 @@ export const CheckoutPage = () => {
                         <div className="fw-bold text-dark text-truncate small" style={{ maxWidth: '180px' }}>
                           {item.name}
                         </div>
-                        <span className="text-muted small">Qty: {item.quantity}</span>
+                        {isBuyNow ? (
+                          <div className="d-inline-flex align-items-center gap-2 mt-1">
+                            <button
+                              type="button"
+                              className="btn btn-light btn-sm py-0 px-2 border rounded-pill"
+                              onClick={() =>
+                                setSearchParams({
+                                  mode: 'buy-now',
+                                  productId: String(buyNowProductId),
+                                  qty: String(Math.max(1, buyNowQty - 1)),
+                                })
+                              }
+                            >
+                              -
+                            </button>
+                            <span className="small fw-bold">Qty: {buyNowQty}</span>
+                            <button
+                              type="button"
+                              className="btn btn-light btn-sm py-0 px-2 border rounded-pill"
+                              onClick={() =>
+                                setSearchParams({
+                                  mode: 'buy-now',
+                                  productId: String(buyNowProductId),
+                                  qty: String(Math.min(buyNowProduct?.stock || 99, buyNowQty + 1)),
+                                })
+                              }
+                            >
+                              +
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-muted small">Qty: {item.quantity}</span>
+                        )}
                       </div>
                     </div>
                     <span className="fw-bold small">
@@ -527,41 +684,41 @@ export const CheckoutPage = () => {
               <div className="d-flex flex-column gap-2 mb-3 small">
                 <div className="d-flex justify-content-between text-muted">
                   <span>Subtotal</span>
-                  <span>{formatCurrency(subtotal)}</span>
+                  <span>{formatCurrency(activeSubtotal)}</span>
                 </div>
-                {promoDiscount > 0 && (
+                {activePromoDiscount > 0 && (
                   <div className="d-flex justify-content-between text-success">
                     <span>Coupon Discount</span>
-                    <span>- {formatCurrency(promoDiscount)}</span>
+                    <span>- {formatCurrency(activePromoDiscount)}</span>
                   </div>
                 )}
                 <div className="d-flex justify-content-between text-muted">
                   <span>{gstLabel} ({gstPercentage}%)</span>
-                  <span>+ {formatCurrency(gstAmount)}</span>
+                  <span>+ {formatCurrency(activeGstAmount)}</span>
                 </div>
                 <div className="d-flex justify-content-between text-muted">
                   <span>Shipping</span>
-                  <span>{shipping === 0 ? <strong className="text-success">FREE</strong> : formatCurrency(shipping)}</span>
+                  <span>{activeShipping === 0 ? <strong className="text-success">FREE</strong> : formatCurrency(activeShipping)}</span>
                 </div>
               </div>
 
               <div className="d-flex justify-content-between align-items-baseline pt-3 border-top mb-4">
                 <span className="fw-bold fs-5">Total Payable</span>
-                <span className="display-6 fw-bold text-primary">{formatCurrency(total)}</span>
+                <span className="display-6 fw-bold text-primary">{formatCurrency(activeTotal)}</span>
               </div>
 
               <button
                 type="submit"
                 className="btn btn-tw-primary w-100 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2"
-                disabled={isSubmitting || hasInactiveSelected}
+                disabled={isSubmitting || activeHasInactive}
               >
                 <Lock size={18} />
                 <span>
-                  {hasInactiveSelected
+                  {activeHasInactive
                     ? 'Checkout Blocked (Inactive Items)'
                     : isSubmitting
                     ? 'Placing Order...'
-                    : `Place Order (${formatCurrency(total)})`}
+                    : `Place Order (${formatCurrency(activeTotal)})`}
                 </span>
               </button>
 

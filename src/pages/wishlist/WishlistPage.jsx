@@ -1,11 +1,14 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, ShoppingCart, Trash2, ArrowRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ShoppingCart, Trash2, Share2, Zap } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
 import { formatCurrency } from '../../utils/formatters';
+import ShareProductModal from '../../components/products/ShareProductModal';
 
 export const WishlistPage = () => {
   const { wishlistItems, removeFromWishlist, moveToCart, clearWishlist, wishlistCount } = useWishlist();
+  const [sharingProduct, setSharingProduct] = React.useState(null);
+  const navigate = useNavigate();
 
   if (wishlistItems.length === 0) {
     return (
@@ -62,15 +65,27 @@ export const WishlistPage = () => {
           return (
             <div key={product.id} className="col-6 col-md-4 col-lg-3">
               <div className="tw-card h-100 d-flex flex-column justify-content-between p-3 position-relative">
-                <button
-                  type="button"
-                  className="btn btn-light position-absolute top-0 end-0 m-2 rounded-circle p-1 text-danger border"
-                  onClick={() => removeFromWishlist(product.id)}
-                  title="Remove from wishlist"
-                  style={{ width: '32px', height: '32px' }}
-                >
-                  <Trash2 size={16} />
-                </button>
+                <div className="position-absolute top-0 end-0 m-2 d-flex gap-1" style={{ zIndex: 3 }}>
+                  <button
+                    type="button"
+                    className="btn btn-light rounded-circle p-1 text-primary border d-flex align-items-center justify-content-center"
+                    onClick={() => setSharingProduct(product)}
+                    title="Share with friends"
+                    aria-label={`Share ${product.name}`}
+                    style={{ width: '32px', height: '32px' }}
+                  >
+                    <Share2 size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-light rounded-circle p-1 text-danger border d-flex align-items-center justify-content-center"
+                    onClick={() => removeFromWishlist(product.id)}
+                    title="Remove from wishlist"
+                    style={{ width: '32px', height: '32px' }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
 
                 <Link to={`/products/${product.id}`} className="text-center d-block mb-3">
                   <img
@@ -101,19 +116,38 @@ export const WishlistPage = () => {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  className="btn btn-tw-primary btn-sm rounded-pill w-100 d-flex align-items-center justify-content-center gap-2"
-                  onClick={() => moveToCart(product)}
-                >
-                  <ShoppingCart size={15} />
-                  <span>Move to Cart</span>
-                </button>
+                <div className="d-flex flex-column gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-tw-primary btn-sm rounded-pill w-100 d-flex align-items-center justify-content-center gap-2"
+                    onClick={() => moveToCart(product)}
+                  >
+                    <ShoppingCart size={15} />
+                    <span>Move to Cart</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-tw-yellow btn-sm rounded-pill w-100 d-flex align-items-center justify-content-center gap-2"
+                    onClick={() =>
+                      navigate(`/checkout?mode=buy-now&productId=${product.id}&qty=1`, {
+                        state: { buyNowProduct: product },
+                      })
+                    }
+                  >
+                    <Zap size={14} />
+                    <span>Buy It Now</span>
+                  </button>
+                </div>
               </div>
             </div>
           );
         })}
       </div>
+      <ShareProductModal
+        product={sharingProduct}
+        open={Boolean(sharingProduct)}
+        onClose={() => setSharingProduct(null)}
+      />
     </div>
   );
 };

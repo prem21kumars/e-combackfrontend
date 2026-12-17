@@ -12,7 +12,8 @@ import {
   Check,
   ArrowLeft,
   ChevronRight,
-  Send
+  Send,
+  Zap
 } from 'lucide-react';
 import { productService } from '../../services/productService';
 import { reviewService } from '../../services/reviewService';
@@ -21,6 +22,7 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { formatCurrency } from '../../utils/formatters';
 import ProductCard from '../../components/products/ProductCard';
+import ShareProductModal from '../../components/products/ShareProductModal';
 
 export const ProductDetailPage = () => {
   const { id } = useParams();
@@ -36,6 +38,7 @@ export const ProductDetailPage = () => {
   const [activeTab, setActiveTab] = useState('description'); // 'description', 'specifications', 'reviews'
   const [selectedImage, setSelectedImage] = useState('');
   const [isAdded, setIsAdded] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Demo review state
   const [reviews, setReviews] = useState([
@@ -201,19 +204,31 @@ export const ProductDetailPage = () => {
               )}
             </div>
 
-            <button
-              type="button"
-              className="btn position-absolute top-0 end-0 m-3 p-2 rounded-circle bg-white shadow-sm border d-flex align-items-center justify-content-center"
-              onClick={() => toggleWishlist(product)}
-              style={{ zIndex: 3, width: '44px', height: '44px' }}
-              title={isFavorited ? 'Remove from Wishlist' : 'Add to Wishlist'}
-            >
-              <Heart
-                size={22}
-                className={isFavorited ? 'text-danger' : 'text-muted'}
-                fill={isFavorited ? '#ff6b6b' : 'none'}
-              />
-            </button>
+            <div className="position-absolute top-0 end-0 m-3 d-flex flex-column gap-2" style={{ zIndex: 3 }}>
+              <button
+                type="button"
+                className="btn p-2 rounded-circle bg-white shadow-sm border d-flex align-items-center justify-content-center"
+                onClick={() => toggleWishlist(product)}
+                style={{ width: '44px', height: '44px' }}
+                title={isFavorited ? 'Remove from Wishlist' : 'Add to Wishlist'}
+              >
+                <Heart
+                  size={22}
+                  className={isFavorited ? 'text-danger' : 'text-muted'}
+                  fill={isFavorited ? '#ff6b6b' : 'none'}
+                />
+              </button>
+              <button
+                type="button"
+                className="btn p-2 rounded-circle bg-white shadow-sm border d-flex align-items-center justify-content-center"
+                onClick={() => setShareOpen(true)}
+                style={{ width: '44px', height: '44px' }}
+                title="Share product with friends"
+                aria-label={`Share ${product.name}`}
+              >
+                <Share2 size={20} className="text-primary" />
+              </button>
+            </div>
 
             <img
               src={selectedImage}
@@ -241,13 +256,23 @@ export const ProductDetailPage = () => {
 
         {/* Right: Product Details & Purchase Form */}
         <div className="col-lg-6">
-          <div className="d-flex align-items-center gap-2 mb-2">
-            <span className="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold">
-              {product.category}
-            </span>
-            <span className="tw-age-pill">
-              Recommended Age: {product.ageGroup} Years
-            </span>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div className="d-flex align-items-center gap-2">
+              <span className="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold">
+                {product.category}
+              </span>
+              <span className="tw-age-pill">
+                Recommended Age: {product.ageGroup} Years
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold d-inline-flex align-items-center gap-1"
+            >
+              <Share2 size={14} />
+              <span>Share</span>
+            </button>
           </div>
 
           <h1 className="h2 fw-bolder mb-2 text-dark">{product.name}</h1>
@@ -382,6 +407,20 @@ export const ProductDetailPage = () => {
                   <span>Add to Cart ({formatCurrency(discountedPrice * quantity)})</span>
                 </>
               )}
+            </button>
+
+            <button
+              type="button"
+              disabled={product.isActive === false || product.categoryActive === false}
+              className="btn btn-tw-yellow flex-grow-1 py-3 rounded-pill fw-bold fs-6 d-flex align-items-center justify-content-center gap-2"
+              onClick={() =>
+                navigate(`/checkout?mode=buy-now&productId=${product.id}&qty=${quantity}`, {
+                  state: { buyNowProduct: product },
+                })
+              }
+            >
+              <Zap size={19} />
+              <span>Buy It Now ({formatCurrency(discountedPrice * quantity)})</span>
             </button>
           </div>
 
@@ -601,6 +640,12 @@ export const ProductDetailPage = () => {
           </div>
         </section>
       )}
+
+      <ShareProductModal
+        product={product}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
 
     </div>
   );

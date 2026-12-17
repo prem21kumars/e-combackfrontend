@@ -452,6 +452,29 @@ export const productService = {
   },
 
   /**
+   * Public: Get share summary (share link, message & share count) for a product
+   */
+  async getShareSummary(productId) {
+    const clientOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const response = await apiClient.get(`/products/${productId}/share-summary`, {
+      params: { clientOrigin },
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
+   * Public: Record a product share action and receive a tracked referral URL & count
+   */
+  async recordProductShare(productId, channel = 'COPY_LINK') {
+    const clientOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const response = await apiClient.post(`/products/${productId}/share`, {
+      channel,
+      clientOrigin,
+    });
+    return response.data?.data || response.data;
+  },
+
+  /**
    * Reset local storage
    */
   async resetToDefaults() {

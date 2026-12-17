@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, ShoppingCart, Star, Check } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, ShoppingCart, Star, Check, Share2, Zap } from 'lucide-react';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { formatCurrency } from '../../utils/formatters';
+import ShareProductModal from './ShareProductModal';
 
 export const ProductCard = ({ product }) => {
   const { addToCart, showGstOnProducts, gstPercentage, gstLabel } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const navigate = useNavigate();
   const [isAdded, setIsAdded] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [imgSrc, setImgSrc] = useState(product.image);
 
   if (!product) return null;
@@ -30,6 +33,14 @@ export const ProductCard = ({ product }) => {
     e.preventDefault();
     e.stopPropagation();
     toggleWishlist(product);
+  };
+
+  const handleBuyNow = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`/checkout?mode=buy-now&productId=${product.id}&qty=1`, {
+      state: { buyNowProduct: product },
+    });
   };
 
   const handleImageError = () => {
@@ -63,20 +74,47 @@ export const ProductCard = ({ product }) => {
         )}
       </div>
 
-      {/* Wishlist Heart button */}
-      <button
-        type="button"
-        className="btn position-absolute top-0 end-0 m-2 m-sm-3 p-2 rounded-circle bg-white shadow-sm border-0 d-flex align-items-center justify-content-center"
-        onClick={handleToggleWishlist}
-        title={isFavorited ? 'Remove from Wishlist' : 'Add to Wishlist'}
-        style={{ zIndex: 3, width: '34px', height: '34px' }}
+      {/* Wishlist Heart & Share Action buttons */}
+      <div
+        className="position-absolute top-0 end-0 m-2 m-sm-3 d-flex flex-column gap-2"
+        style={{ zIndex: 3 }}
       >
-        <Heart 
-          size={18} 
-          className={isFavorited ? 'text-danger' : 'text-muted'} 
-          fill={isFavorited ? '#ff6b6b' : 'none'} 
-        />
-      </button>
+        <button
+          type="button"
+          className="btn p-2 rounded-circle bg-white shadow-sm border-0 d-flex align-items-center justify-content-center"
+          onClick={handleToggleWishlist}
+          title={isFavorited ? 'Remove from Wishlist' : 'Add to Wishlist'}
+          aria-label={isFavorited ? `Remove ${product.name} from Wishlist` : `Add ${product.name} to Wishlist`}
+          style={{ width: '34px', height: '34px' }}
+        >
+          <Heart 
+            size={18} 
+            className={isFavorited ? 'text-danger' : 'text-muted'} 
+            fill={isFavorited ? '#ff6b6b' : 'none'} 
+          />
+        </button>
+
+        <button
+          type="button"
+          className="btn p-2 rounded-circle bg-white shadow-sm border-0 d-flex align-items-center justify-content-center"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setShareOpen(true);
+          }}
+          title="Share with friends"
+          aria-label={`Share ${product.name}`}
+          style={{ width: '34px', height: '34px' }}
+        >
+          <Share2 size={16} className="text-primary" />
+        </button>
+      </div>
+
+      <ShareProductModal
+        product={product}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
 
       {/* Product Image Link */}
       <Link 
@@ -166,7 +204,7 @@ export const ProductCard = ({ product }) => {
             )}
           </div>
 
-          <div className="d-flex gap-2">
+          <div className="d-flex flex-column gap-2">
             {product.isActive === false || product.categoryActive === false ? (
               <button
                 type="button"
@@ -177,26 +215,37 @@ export const ProductCard = ({ product }) => {
                 Out of Stock
               </button>
             ) : (
-              <button
-                type="button"
-                className={`btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 ${
-                  isAdded ? 'btn-success' : 'btn-tw-primary'
-                }`}
-                onClick={handleAddToCart}
-                style={{ fontSize: '0.88rem' }}
-              >
-                {isAdded ? (
-                  <>
-                    <Check size={16} />
-                    <span>Added!</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart size={16} />
-                    <span>Add to Cart</span>
-                  </>
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className={`btn w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2 ${
+                    isAdded ? 'btn-success' : 'btn-tw-primary'
+                  }`}
+                  onClick={handleAddToCart}
+                  style={{ fontSize: '0.88rem' }}
+                >
+                  {isAdded ? (
+                    <>
+                      <Check size={16} />
+                      <span>Added!</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart size={16} />
+                      <span>Add to Cart</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-tw-yellow w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2"
+                  onClick={handleBuyNow}
+                  style={{ fontSize: '0.88rem' }}
+                >
+                  <Zap size={15} />
+                  <span>Buy It Now</span>
+                </button>
+              </>
             )}
           </div>
         </div>

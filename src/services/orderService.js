@@ -222,16 +222,21 @@ export const orderService = {
     if (orderPayload.shippingAddressId) {
       try {
         const isCodOrder = orderPayload.paymentMethod?.toLowerCase().includes('cash') || orderPayload.paymentMethod?.toLowerCase().includes('cod');
-        const response = await apiClient.post('/orders', {
+        const isDirectBuy =
+          Boolean(orderPayload.isDirectBuy) ||
+          (Array.isArray(orderPayload.directItems) && orderPayload.directItems.length > 0);
+        const endpoint = isDirectBuy ? '/orders/direct' : '/orders';
+        const response = await apiClient.post(endpoint, {
           shippingAddressId: orderPayload.shippingAddressId,
           couponCode: orderPayload.couponCode || undefined,
           paymentMethod: isCodOrder ? 'CASH_ON_DELIVERY' : 'RAZORPAY',
+          directItems: isDirectBuy ? orderPayload.directItems : undefined,
           selectedProductIds:
-            Array.isArray(orderPayload.selectedProductIds) && orderPayload.selectedProductIds.length > 0
+            !isDirectBuy && Array.isArray(orderPayload.selectedProductIds) && orderPayload.selectedProductIds.length > 0
               ? orderPayload.selectedProductIds
               : undefined,
           selectedCartItemIds:
-            Array.isArray(orderPayload.selectedCartItemIds) && orderPayload.selectedCartItemIds.length > 0
+            !isDirectBuy && Array.isArray(orderPayload.selectedCartItemIds) && orderPayload.selectedCartItemIds.length > 0
               ? orderPayload.selectedCartItemIds
               : undefined,
         });
